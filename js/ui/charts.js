@@ -103,6 +103,117 @@
     </svg>`;
   }
 
+  function renderMultiLineChart(containerId, cfg, big = false) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const labels = cfg.labels || [];
+    const series = (cfg.series || []).filter(s => s && !s.hidden);
+    const unit = cfg.unit || 'kg';
+    const targetVal = cfg.target;
+    const splitIndex = cfg.splitIndex;
+
+    const allV = [];
+    series.forEach(s => {
+      (s.values || []).forEach(v => { if (v !== null && v !== undefined && !isNaN(v)) allV.push(Number(v)); });
+    });
+    if (targetVal !== null && targetVal !== undefined && !isNaN(targetVal)) allV.push(Number(targetVal));
+
+    if (!labels.length || !allV.length) {
+      el.innerHTML = `<div class="text-subtle text-sm" style="padding:40px; text-align:center;">${NT.escapeHtml(NT.t('chart.noData'))}</div>`;
+      return;
+    }
+
+    const W = big ? 980 : 920;
+    const H = big ? 450 : 300;
+    const padL = 56, padR = 24, padT = 24, padB = 42;
+
+    let minV = Math.min(...allV);
+    let maxV = Math.max(...allV);
+    if (minV === maxV) { minV -= 1.5; maxV += 1.5; }
+    const padV = (maxV - minV) * 0.12;
+    minV -= padV;
+    maxV += padV;
+
+    const xOf = (i) => labels.length === 1 ? (padL + W - padR) / 2 : padL + (i / (labels.length - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
+
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const val = minV + (i / 4) * (maxV - minV);
+      const y = yOf(val);
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-subtle)">${val.toFixed(1)}</text>`;
+    }
+
+    const step = Math.max(1, Math.ceil(labels.length / (big ? 12 : 9)));
+    let xLabels = '';
+    labels.forEach((lbl, i) => {
+      if (i % step === 0 || i === labels.length - 1) {
+        xLabels += `<text x="${xOf(i)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--text-subtle)">${NT.escapeHtml(lbl.slice(5))}</text>`;
+      }
+    });
+
+    let forecastBand = '';
+    if (splitIndex !== null && splitIndex !== undefined && splitIndex >= 0 && splitIndex < labels.length - 1) {
+      const sx = xOf(splitIndex);
+      forecastBand = `
+        <rect x="${sx}" y="${padT}" width="${Math.max(0, (W - padR) - sx)}" height="${H - padT - padB}" fill="var(--accent)" opacity="0.06"/>
+        <line x1="${sx}" y1="${padT}" x2="${sx}" y2="${H - padB}" stroke="var(--text-subtle)" stroke-dasharray="4,4" stroke-width="1.2"/>
+        ${cfg.splitLabel ? `<text x="${sx + 6}" y="${padT + 12}" font-size="11" font-weight="600" fill="var(--text-subtle)">${NT.escapeHtml(cfg.splitLabel)}</text>` : ''}
+      `;
+    }
+
+    const targetLine = (targetVal !== null && targetVal !== undefined && !isNaN(targetVal))
+      ? `<line x1="${padL}" y1="${yOf(targetVal)}" x2="${W - padR}" y2="${yOf(targetVal)}" stroke="#ef4444" stroke-dasharray="6,4" stroke-width="1.5"/>
+         <text x="${W - padR - 4}" y="${Math.max(padT + 11, yOf(targetVal) - 5)}" text-anchor="end" font-size="11" font-weight="700" fill="#ef4444">${NT.escapeHtml(cfg.targetLabel || `${NT.round1(targetVal)} ${unit}`)}</text>`
+      : '';
+
+    const layers = series.map(s => {
+      const dashAttr = s.dash ? `stroke-dasharray="${s.dash}"` : '';
+      const sw = s.width || 2.2;
+      const vals = s.values || [];
+
+      let segments = [];
+      let currentSeg = [];
+      vals.forEach((v, i) => {
+        if (v !== null && v !== undefined && !isNaN(v)) {
+          currentSeg.push(`${xOf(i)},${yOf(Number(v))}`);
+        } else if (!s.spanGaps && currentSeg.length) {
+          segments.push(currentSeg);
+          currentSeg = [];
+        }
+      });
+      if (currentSeg.length) segments.push(currentSeg);
+
+      const pathHtml = segments.map(seg =>
+        seg.length > 1 ? `<polyline fill="none" stroke="${s.color}" stroke-width="${sw}" ${dashAttr} stroke-linecap="round" stroke-linejoin="round" points="${seg.join(' ')}"/>` : ''
+      ).join('');
+
+      const nonNullCount = vals.filter(v => v !== null && v !== undefined && !isNaN(v)).length;
+      const denseDots = nonNullCount > 45;
+      const showDots = s.showDots !== false;
+      const r = s.dotRadius || (denseDots ? (big ? 3.5 : 2.5) : (big ? 5 : 3.5));
+
+      const dotsHtml = showDots ? vals.map((v, i) => {
+        if (v === null || v === undefined || isNaN(v)) return '';
+        const nv = Number(v);
+        const tip = `${NT.escapeHtml(labels[i])} • <span style="color:${s.color}">●</span> ${NT.escapeHtml(s.name)}: <strong>${nv.toFixed(2)} ${unit}</strong>`;
+        return `<circle cx="${xOf(i)}" cy="${yOf(nv)}" r="${r}" fill="${s.color}" stroke="var(--bg-surface)" stroke-width="1.5"
+          class="chart-pt" data-tip="${tip}" style="cursor:pointer;"/>`;
+      }).join('') : '';
+
+      return pathHtml + dotsHtml;
+    }).join('');
+
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+      ${grid}
+      ${forecastBand}
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--text-subtle)" stroke-width="1"/>
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--text-subtle)" stroke-width="1"/>
+      ${xLabels}${targetLine}${layers}
+    </svg>`;
+  }
+
   document.addEventListener('mouseover', (e) => {
     const pt = e.target.closest('.chart-pt');
     if (!pt) return;
@@ -128,8 +239,9 @@
     document.getElementById('chartModalTitle').textContent = cfg.title;
     NT.openModal('chartModal');
     if (cfg.type === 'line') renderLineChart('chartModalBody', cfg.labels, cfg.values, cfg.target, cfg.unit, cfg.color, true);
+    else if (cfg.type === 'multiline') renderMultiLineChart('chartModalBody', cfg, true);
     else renderBarChart('chartModalBody', cfg.labels, cfg.values, cfg.target, cfg.unit, cfg.color, true);
   });
 
-  Object.assign(NT, { chartConfigs, renderLineChart, renderBarChart });
+  Object.assign(NT, { chartConfigs, renderLineChart, renderMultiLineChart, renderBarChart });
 })();

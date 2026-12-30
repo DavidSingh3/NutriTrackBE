@@ -123,6 +123,22 @@
 }
 .chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip-sm { padding: 4px 10px; font-size: 12px; }
+
+/* Multi-series chart legend toggles */
+.series-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.legend-toggle {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-surface-2);
+  color: var(--text-main); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s, border-color 0.15s;
+}
+.legend-toggle:hover { border-color: var(--accent); }
+.legend-toggle.off { opacity: 0.42; text-decoration: line-through; }
+.legend-swatch { display: inline-block; width: 16px; height: 0; border-top: 3px solid currentColor; }
+.legend-swatch.dashed { border-top-style: dashed; }
+.legend-swatch.dotted { border-top-style: dotted; }
 .badge {
   display: inline-flex; align-items: center;
   padding: 3px 8px; border-radius: 999px;

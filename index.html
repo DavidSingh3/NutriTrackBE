@@ -168,10 +168,19 @@
 
         <div class="card mb-16" id="analyticsBalanceCard"></div>
 
-        <div class="grid-2 mb-16">
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="an.weightTitle">Weight vs Target (kg)</div>
+        <div class="card mb-16">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="an.weightTitle">Weight Trend, Estimate &amp; Goal (kg)</div>
+              <div class="card-subtitle" data-i18n="an.weightSubtitle">Compare logged weigh-ins, 7-day moving average, calorie estimate, and profile goal trajectory</div>
+            </div>
+            <div class="flex items-center flex-wrap gap-8">
+              <div class="pill-row" id="weightForecastPills">
+                <span class="text-sm text-subtle" style="align-self:center;" data-i18n="an.forecastLabel">Forecast:</span>
+                <button class="chip chip-sm" data-forecast="0" data-i18n="an.forecastOff">Off</button>
+                <button class="chip chip-sm active" data-forecast="14">+14D</button>
+                <button class="chip chip-sm" data-forecast="30">+30D</button>
+              </div>
               <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anWeight" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="15 3 21 3 21 9"></polyline>
@@ -181,8 +190,14 @@
                 </svg>
               </button>
             </div>
-            <div class="chart-box" id="anWeightChart"></div>
           </div>
+          <div class="series-legend mb-12" id="anWeightLegend"></div>
+          <div class="chart-box" id="anWeightChart"></div>
+          <div class="balance-stats mt-12" style="margin-bottom:0;" id="anWeightInsights"></div>
+          <div class="text-sm text-subtle mt-12" id="anWeightNote"></div>
+        </div>
+
+        <div class="grid-2">
           <div class="card">
             <div class="card-header">
               <div class="card-title" data-i18n="an.calTitle">Net Calories vs Target (kcal)</div>
@@ -197,21 +212,21 @@
             </div>
             <div class="chart-box" id="anCalChart"></div>
           </div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title" data-i18n="an.proteinTitle">Protein vs Target (g)</div>
-            <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anProtein" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <polyline points="9 21 3 21 3 15"></polyline>
-                <line x1="21" y1="3" x2="14" y2="10"></line>
-                <line x1="3" y1="21" x2="10" y2="14"></line>
-              </svg>
-            </button>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="an.proteinTitle">Protein vs Target (g)</div>
+              <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anProtein" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="chart-box" id="anProteinChart"></div>
           </div>
-          <div class="chart-box" id="anProteinChart"></div>
         </div>
       </section>
 
