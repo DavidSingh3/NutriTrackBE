@@ -8,6 +8,15 @@
   let scannerStream = null;
   let scannerTimer = null;
   let scannerFrames = 0;
+  let scannerBusy = false;
+  let scannerActive = false;
+  let zxingPromise = null;
+  let zxingReader = null;
+  let nativeDetectorPromise = null;
+  const ZXING_URLS = [
+    'https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js',
+    'https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js'
+  ];
 
   document.getElementById('saveCustomFoodBtn').addEventListener('click', () => {
     const name = document.getElementById('custName').value.trim();
@@ -106,94 +115,276 @@
   });
 
   function stopScanner() {
-    if (scannerTimer) { clearInterval(scannerTimer); scannerTimer = null; }
+    scannerActive = false;
+    scannerBusy = false;
+    if (scannerTimer) { clearTimeout(scannerTimer); scannerTimer = null; }
     if (scannerStream) { scannerStream.getTracks().forEach(trk => trk.stop()); scannerStream = null; }
+    const video = document.getElementById('scannerVideo');
+    if (video) video.srcObject = null;
     NT.closeModal('scannerModal');
   }
   document.getElementById('closeScannerBtn').addEventListener('click', stopScanner);
+  document.getElementById('scannerModal').addEventListener('click', (e) => {
+    if (e.target.id === 'scannerModal') stopScanner();
+  });
 
-  function loadZxing() {
+  function loadScript(src) {
     return new Promise((resolve, reject) => {
-      if (window.ZXing) return resolve(window.ZXing);
       const s = document.createElement('script');
-      s.src = 'https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js';
-      s.onload = () => resolve(window.ZXing);
-      s.onerror = () => reject(new Error('ZXing load failed'));
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => { s.remove(); reject(new Error(`Failed to load ${src}`)); };
       document.head.appendChild(s);
     });
   }
 
-  async function decodeCanvas(canvas) {
-    if ('BarcodeDetector' in window) {
+  function loadZxing() {
+    if (window.ZXing) return Promise.resolve(window.ZXing);
+    if (zxingPromise) return zxingPromise;
+    zxingPromise = (async () => {
+      let lastErr = null;
+      for (const url of ZXING_URLS) {
+        try {
+          await loadScript(url);
+          if (window.ZXing) return window.ZXing;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      zxingPromise = null;
+      throw lastErr || new Error('ZXing load failed');
+    })();
+    return zxingPromise;
+  }
+
+  function getZxingReader(ZXing) {
+    if (zxingReader) return zxingReader;
+    const hints = new Map();
+    if (ZXing.DecodeHintType && ZXing.BarcodeFormat) {
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+        ZXing.BarcodeFormat.EAN_13,
+        ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.UPC_A,
+        ZXing.BarcodeFormat.UPC_E,
+        ZXing.BarcodeFormat.CODE_128,
+        ZXing.BarcodeFormat.CODE_39,
+        ZXing.BarcodeFormat.ITF
+      ]);
+    }
+    const reader = new ZXing.MultiFormatReader();
+    if (typeof reader.setHints === 'function') reader.setHints(hints);
+    zxingReader = reader;
+    return zxingReader;
+  }
+
+  function getNativeDetector() {
+    if (nativeDetectorPromise) return nativeDetectorPromise;
+    nativeDetectorPromise = (async () => {
+      if (!('BarcodeDetector' in window)) return null;
+      const desired = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'];
       try {
-        const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+        const supported = typeof BarcodeDetector.getSupportedFormats === 'function'
+          ? await BarcodeDetector.getSupportedFormats()
+          : desired;
+        const formats = desired.filter(f => supported.includes(f));
+        return formats.length ? new BarcodeDetector({ formats }) : null;
+      } catch {
+        return null;
+      }
+    })();
+    return nativeDetectorPromise;
+  }
+
+  function decodeCanvasWithZxing(ZXing, canvas) {
+    const reader = getZxingReader(ZXing);
+    const src = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+    const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src));
+    try {
+      const res = reader.decode(bitmap);
+      return res ? res.getText() : null;
+    } catch {
+      // Retry with inverted luminance for light-on-dark barcodes
+      try {
+        const inv = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src.invert()));
+        const res = reader.decode(inv);
+        return res ? res.getText() : null;
+      } catch {
+        return null;
+      }
+    } finally {
+      if (typeof reader.reset === 'function') reader.reset();
+    }
+  }
+
+  async function decodeCanvas(canvas) {
+    const det = await getNativeDetector();
+    if (det) {
+      try {
         const found = await det.detect(canvas);
-        if (found.length) return found[0].rawValue;
+        if (found && found.length && found[0].rawValue) {
+          return { code: found[0].rawValue, error: null };
+        }
       } catch {}
     }
     try {
       const ZXing = await loadZxing();
-      const hints = new Map();
-      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      const reader = new ZXing.BrowserMultiFormatReader(hints);
-      const img = new Image();
-      img.src = canvas.toDataURL('image/png');
-      await new Promise(r => { img.onload = r; });
-      const res = await reader.decodeFromImageElement(img);
-      return res ? res.getText() : null;
-    } catch { return null; }
+      const code = decodeCanvasWithZxing(ZXing, canvas);
+      return { code, error: null };
+    } catch (err) {
+      return { code: null, error: err };
+    }
+  }
+
+  function captureVideoCanvases(video) {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) return [];
+
+    // Crop matching the green reticle (left/right 12%, top/bottom 30%) with slight margin
+    const sx = Math.floor(vw * 0.08);
+    const sy = Math.floor(vh * 0.25);
+    const sw = Math.max(1, Math.floor(vw * 0.84));
+    const sh = Math.max(1, Math.floor(vh * 0.50));
+    const crop = document.createElement('canvas');
+    crop.width = sw;
+    crop.height = sh;
+    crop.getContext('2d', { willReadFrequently: true }).drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    const full = document.createElement('canvas');
+    full.width = vw;
+    full.height = vh;
+    full.getContext('2d', { willReadFrequently: true }).drawImage(video, 0, 0, vw, vh);
+
+    return [crop, full];
+  }
+
+  async function decodeFromVideo(video) {
+    const canvases = captureVideoCanvases(video);
+    let lastError = null;
+    for (const cv of canvases) {
+      const { code, error } = await decodeCanvas(cv);
+      if (code) return { code, error: null };
+      if (error) lastError = error;
+    }
+    return { code: null, error: lastError };
+  }
+
+  function formatDecoderError(err) {
+    if (!err) return '';
+    return ` (${err.name ? err.name + ': ' : ''}${err.message || err})`;
+  }
+
+  function scheduleNextScan() {
+    if (!scannerActive) return;
+    scannerTimer = setTimeout(async () => {
+      if (!scannerActive || scannerBusy) return;
+      const video = document.getElementById('scannerVideo');
+      const status = document.getElementById('scannerStatus');
+      if (!video || video.readyState < 2 || !video.videoWidth) {
+        scheduleNextScan();
+        return;
+      }
+      scannerBusy = true;
+      scannerFrames++;
+      const { code, error } = await decodeFromVideo(video);
+      scannerBusy = false;
+      if (!scannerActive) return;
+      if (code) {
+        stopScanner();
+        lookupBarcode(code);
+        return;
+      }
+      if (error) {
+        status.textContent = `${NT.t('scan.unavailable')}${formatDecoderError(error)}`;
+      } else {
+        status.textContent = NT.t('scan.frame', { n: scannerFrames });
+      }
+      scheduleNextScan();
+    }, 220);
   }
 
   document.getElementById('scanBarcodeBtn').addEventListener('click', async () => {
+    stopScanner();
     NT.openModal('scannerModal');
     const video = document.getElementById('scannerVideo');
     const status = document.getElementById('scannerStatus');
+    video.setAttribute('playsinline', '');
+    video.muted = true;
     status.textContent = NT.t('scan.starting');
     scannerFrames = 0;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.textContent = `${NT.t('scan.unavailable')} (Requires HTTPS or localhost)`;
+      return;
+    }
+
+    // Preload decoder while camera starts
+    getNativeDetector().then(det => { if (!det) loadZxing().catch(() => {}); });
+
     try {
-      scannerStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'environment' } });
+      scannerStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          facingMode: { ideal: 'environment' }
+        },
+        audio: false
+      });
+      if (!document.getElementById('scannerModal').classList.contains('open')) {
+        stopScanner();
+        return;
+      }
       video.srcObject = scannerStream;
       await video.play();
+      scannerActive = true;
       status.textContent = NT.t('scan.scanning');
-      scannerTimer = setInterval(async () => {
-        if (!video.videoWidth) return;
-        scannerFrames++;
-        const cv = document.createElement('canvas');
-        cv.width = video.videoWidth; cv.height = video.videoHeight;
-        cv.getContext('2d').drawImage(video, 0, 0);
-        const code = await decodeCanvas(cv);
-        if (code) { stopScanner(); lookupBarcode(code); }
-        else status.textContent = NT.t('scan.frame', { n: scannerFrames });
-      }, 300);
-    } catch {
-      status.textContent = NT.t('scan.unavailable');
+      scheduleNextScan();
+    } catch (err) {
+      status.textContent = `${NT.t('scan.unavailable')}${formatDecoderError(err)}`;
     }
   });
 
   document.getElementById('snapScanBtn').addEventListener('click', async () => {
     const video = document.getElementById('scannerVideo');
-    if (!video.videoWidth) return;
-    const cv = document.createElement('canvas');
-    cv.width = video.videoWidth; cv.height = video.videoHeight;
-    cv.getContext('2d').drawImage(video, 0, 0);
-    document.getElementById('scannerStatus').textContent = NT.t('scan.analyzing');
-    const code = await decodeCanvas(cv);
+    const status = document.getElementById('scannerStatus');
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    status.textContent = NT.t('scan.analyzing');
+    const { code, error } = await decodeFromVideo(video);
     if (code) { stopScanner(); lookupBarcode(code); }
-    else document.getElementById('scannerStatus').textContent = NT.t('scan.noSnapshot');
+    else if (error) status.textContent = `${NT.t('scan.unavailable')}${formatDecoderError(error)}`;
+    else status.textContent = NT.t('scan.noSnapshot');
   });
 
   document.getElementById('uploadBarcodeInput').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
     if (!file) return;
-    const img = new Image();
-    img.src = URL.createObjectURL(file);
-    await new Promise(r => { img.onload = r; });
-    const cv = document.createElement('canvas');
-    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-    cv.getContext('2d').drawImage(img, 0, 0);
-    const code = await decodeCanvas(cv);
-    if (code) { stopScanner(); lookupBarcode(code); }
-    else document.getElementById('scannerStatus').textContent = NT.t('scan.noImage');
+    const status = document.getElementById('scannerStatus');
+    status.textContent = NT.t('scan.analyzing');
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = objUrl;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error('Image load failed'));
+      });
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, cv.width, cv.height);
+      const { code, error } = await decodeCanvas(cv);
+      if (code) { stopScanner(); lookupBarcode(code); }
+      else if (error) status.textContent = `${NT.t('scan.noImage')}${formatDecoderError(error)}`;
+      else status.textContent = NT.t('scan.noImage');
+    } catch (err) {
+      status.textContent = `${NT.t('scan.noImage')}${formatDecoderError(err)}`;
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
   });
 
   Object.assign(NT, { renderCustomFoods });
