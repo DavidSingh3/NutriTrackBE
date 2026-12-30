@@ -401,7 +401,8 @@
     `;
 
         // --- Weight Trend + Calorie Estimate + Goal widget ---
-    const wa = computeWeightAnalytics(p.id, dates, summaries, Number(p.currentWeight), m);
+    const effectiveCurrentWeight = NT.getEffectiveCurrentWeight ? NT.getEffectiveCurrentWeight(p) : Number(p.currentWeight);
+    const wa = computeWeightAnalytics(p.id, dates, summaries, Number(effectiveCurrentWeight), m);
     const wf = buildWeightForecast(wa, weightForecastDays);
 
     // Render legend toggles

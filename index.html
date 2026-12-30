@@ -645,53 +645,21 @@
         <div class="grid-2 mb-16">
           <div class="card">
             <div class="card-header">
-              <div class="card-title" data-i18n="prof.createTitle">Create / Edit Profile</div>
-            </div>
-            <div class="form-grid mb-12">
-              <div class="field"><label data-i18n="prof.name">Name</label><input type="text" id="profName" class="input" data-i18n-placeholder="prof.namePh"></div>
-              <div class="field"><label data-i18n="prof.dob">Date of Birth</label><input type="date" id="profDob" class="input"></div>
-              <div class="field">
-                <label data-i18n="prof.sex">Sex</label>
-                <select id="profSex" class="select">
-                  <option value="male" data-i18n="prof.male">Male</option>
-                  <option value="female" data-i18n="prof.female">Female</option>
-                </select>
+              <div>
+                <div class="card-title" data-i18n="prof.activeTitle">Active Profile</div>
+                <div class="card-subtitle" data-i18n="prof.activeSubtitle">Read-only summary. Use Edit to change profile settings.</div>
               </div>
-              <div class="field"><label data-i18n="prof.height">Height (cm)</label><input type="number" id="profHeight" class="input" placeholder="175"></div>
-              <div class="field"><label data-i18n="prof.startW">Start Weight (kg)</label><input type="number" step="0.1" id="profStartW" class="input" placeholder="75"></div>
-              <div class="field"><label data-i18n="prof.currW">Current Weight (kg)</label><input type="number" step="0.1" id="profCurrW" class="input" placeholder="75"></div>
-              <div class="field"><label data-i18n="prof.targetW">Target Weight (kg)</label><input type="number" step="0.1" id="profTargetW" class="input" placeholder="70"></div>
-              <div class="field">
-                <label data-i18n="prof.activity">Activity Level</label>
-                <select id="profActivity" class="select">
-                  <option value="1.2" data-i18n="prof.actSed">Sedentary (1.2)</option>
-                  <option value="1.375" data-i18n="prof.actLight">Lightly Active (1.375)</option>
-                  <option value="1.55" data-i18n="prof.actMod">Moderately Active (1.55)</option>
-                  <option value="1.725" data-i18n="prof.actVery">Very Active (1.725)</option>
-                </select>
-              </div>
-              <div class="field"><label data-i18n="prof.goalRate">Weekly Goal (kg/wk)</label><input type="number" step="0.05" id="profGoalRate" class="input" value="-0.5"></div>
-              <div class="field"><label data-i18n="prof.proteinKg">Protein Target (g/kg)</label><input type="number" step="0.1" id="profProteinKg" class="input" value="1.7"></div>
+              <button class="btn btn-secondary btn-sm" id="editActiveProfileBtn" data-i18n="btn.edit">Edit</button>
             </div>
-            <div class="flex gap-8">
-              <button class="btn btn-primary" id="saveProfileBtn" data-i18n="prof.saveBtn">💾 Save Profile</button>
-              <button class="btn btn-secondary" id="newProfileBtn" data-i18n="prof.newBtn">＋ New Blank</button>
-            </div>
+            <div id="activeProfileDetails" class="profile-details"></div>
           </div>
 
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title" data-i18n="settings.title">Backup, Language &amp; Data Tools</div>
+                <div class="card-title" data-i18n="settings.title">Backup &amp; Data Tools</div>
                 <div class="card-subtitle" data-i18n="settings.subtitle">Stored locally in browser localStorage</div>
               </div>
-            </div>
-            <div class="field mb-16" style="max-width:260px;">
-              <label for="settingsLangSelect" data-i18n="settings.language">Language / Taal</label>
-              <select id="settingsLangSelect" class="select">
-                <option value="en">English (en)</option>
-                <option value="nl">Nederlands (nl)</option>
-              </select>
             </div>
             <div class="flex flex-wrap gap-8 mb-16">
               <button class="btn btn-primary btn-sm" id="exportJsonBtn" data-i18n="settings.export">⬇️ Export JSON</button>
@@ -708,7 +676,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title mb-12" data-i18n="prof.listTitle">Saved Profiles</div>
+          <div class="card-header">
+            <div class="card-title" data-i18n="prof.listTitle">Saved Profiles</div>
+            <button class="btn btn-primary btn-sm" id="newProfileBtn" data-i18n="prof.newBtn">＋ New Profile</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -778,6 +749,54 @@
     </div>
     <div class="modal-body">
       <div id="changelogList" class="changelog-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" id="profileModalTitle">Profile</h3>
+        <div class="text-sm text-subtle" id="profileModalSubtitle"></div>
+      </div>
+      <button class="btn btn-secondary btn-sm" data-close="profileModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid mb-12">
+        <div class="field"><label data-i18n="prof.name">Name</label><input type="text" id="profName" class="input" data-i18n-placeholder="prof.namePh"></div>
+        <div class="field"><label data-i18n="prof.dob">Date of Birth</label><input type="date" id="profDob" class="input"></div>
+        <div class="field">
+          <label data-i18n="prof.sex">Sex</label>
+          <select id="profSex" class="select">
+            <option value="male" data-i18n="prof.male">Male</option>
+            <option value="female" data-i18n="prof.female">Female</option>
+          </select>
+        </div>
+        <div class="field"><label data-i18n="prof.height">Height (cm)</label><input type="number" id="profHeight" class="input" placeholder="175"></div>
+        <div class="field" id="profWeightField">
+          <label data-i18n="prof.weight">Weight (kg)</label>
+          <input type="number" step="0.1" id="profWeight" class="input" placeholder="75">
+          <div class="text-xs text-subtle mt-8" id="profWeightHelp" data-i18n="prof.weightHelp">Starting weight at profile creation. Future changes should be logged as weight entries.</div>
+        </div>
+        <div class="field"><label data-i18n="prof.targetW">Target Weight (kg)</label><input type="number" step="0.1" id="profTargetW" class="input" placeholder="70"></div>
+        <div class="field">
+          <label data-i18n="prof.activity">Activity Level</label>
+          <select id="profActivity" class="select">
+            <option value="1.2" data-i18n="prof.actSed">Sedentary (1.2)</option>
+            <option value="1.375" data-i18n="prof.actLight">Lightly Active (1.375)</option>
+            <option value="1.55" data-i18n="prof.actMod">Moderately Active (1.55)</option>
+            <option value="1.725" data-i18n="prof.actVery">Very Active (1.725)</option>
+          </select>
+        </div>
+        <div class="field"><label data-i18n="prof.goalRate">Weekly Goal (kg/wk)</label><input type="number" step="0.05" id="profGoalRate" class="input" value="-0.5"></div>
+        <div class="field"><label data-i18n="prof.proteinKg">Protein Target (g/kg)</label><input type="number" step="0.1" id="profProteinKg" class="input" value="1.7"></div>
+      </div>
+      <div class="text-sm text-subtle" id="profEditWeightNote" style="display:none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" data-close="profileModal" data-i18n="btn.cancel">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveProfileBtn" data-i18n="prof.saveBtn">💾 Save Profile</button>
     </div>
   </div>
 </div>

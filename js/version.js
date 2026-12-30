@@ -6,9 +6,17 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.2.1';
+  NT.APP_VERSION = '1.3.0';
 
   NT.CHANGELOG = [
+    {
+      version: '1.3.0',
+      date: '2026-12-31',
+      changes: [
+        'Redesigned Profiles & Data page: profile form moved to a modal, active profile shown as read-only summary, and language setting removed from that page (top-bar toggle remains).',
+        'Simplified profile model to a single starting weight field; current weight is derived from latest weight log (with backward-compatible import/export support).'
+      ]
+    },
     {
       version: '1.2.1',
       date: '2026-12-31',

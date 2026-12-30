@@ -62,12 +62,29 @@
     return NT.state.profiles.find(p => p.id === NT.state.activeProfileId) || NT.state.profiles[0];
   }
 
+  function getEffectiveCurrentWeight(p) {
+    if (!p) return 70;
+    const logs = (NT.state && Array.isArray(NT.state.weightLogs) ? NT.state.weightLogs : [])
+      .filter(w => w.profileId === p.id)
+      .slice()
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (logs.length) {
+      const lw = Number(logs[logs.length - 1].weight);
+      if (!isNaN(lw) && lw > 0) return lw;
+    }
+    const cw = Number(p.currentWeight);
+    if (!isNaN(cw) && cw > 0) return cw;
+    const sw = Number(p.startWeight);
+    if (!isNaN(sw) && sw > 0) return sw;
+    return 70;
+  }
+
   function calcMetrics(p) {
     const dob = p.dob ? new Date(p.dob + 'T12:00:00') : null;
     const age = (dob && !isNaN(dob.getTime()))
       ? Math.max(10, Math.floor((Date.now() - dob.getTime()) / (365.25 * 24 * 3600 * 1000)))
       : 30;
-    const w = Number(p.currentWeight) || 70;
+    const w = getEffectiveCurrentWeight(p);
     const h = Number(p.height) || 170;
     const bmr = Math.round(10 * w + 6.25 * h - 5 * age + (p.sex === 'female' ? -161 : 5));
     const tdee = Math.round(bmr * (Number(p.activity) || 1.2));
@@ -128,6 +145,7 @@
     setLanguage,
     hasProfile,
     getActiveProfile,
+    getEffectiveCurrentWeight,
     calcMetrics,
     getDaySummary,
     estimateExKcal,

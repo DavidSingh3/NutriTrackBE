@@ -194,11 +194,12 @@
   function updateExEstLabel() {
     const p = NT.getActiveProfile();
     const ov = document.getElementById('logExOverrideKcal').value;
+    const currentWeight = (NT.getEffectiveCurrentWeight ? NT.getEffectiveCurrentWeight(p) : p.currentWeight);
     const est = ov !== '' ? Number(ov) : NT.estimateExKcal(
       document.getElementById('logExActivity').value,
       document.getElementById('logExDistance').value,
       document.getElementById('logExMinutes').value,
-      p.currentWeight
+      currentWeight
     );
     document.getElementById('logExEstLabel').textContent = NT.t('ex.estBurn', { kcal: est });
   }
@@ -212,7 +213,8 @@
     const distanceKm = parseFloat(document.getElementById('logExDistance').value) || 0;
     const minutes = parseFloat(document.getElementById('logExMinutes').value) || 0;
     const ov = document.getElementById('logExOverrideKcal').value;
-    const kcal = ov !== '' ? Math.round(Number(ov)) : NT.estimateExKcal(activity, distanceKm, minutes, p.currentWeight);
+    const currentWeight = (NT.getEffectiveCurrentWeight ? NT.getEffectiveCurrentWeight(p) : p.currentWeight);
+    const kcal = ov !== '' ? Math.round(Number(ov)) : NT.estimateExKcal(activity, distanceKm, minutes, currentWeight);
     NT.state.exerciseLogs.push({ id: NT.uid('ex'), profileId: p.id, date: currentLogDate, activity, distanceKm, minutes, kcal });
     NT.saveState();
     NT.renderAll();
@@ -241,7 +243,7 @@
     if (!w || w < 20) return NT.toast(NT.t('toast.validWeight'));
     NT.state.weightLogs.push({ id: NT.uid('w'), profileId: p.id, date: currentLogDate, weight: NT.round1(w), note: document.getElementById('logWeightNote').value.trim() });
     const latest = NT.state.weightLogs.filter(x => x.profileId === p.id).sort((a, b) => b.date.localeCompare(a.date))[0];
-    if (latest) p.currentWeight = latest.weight;
+    if (latest) p.currentWeight = latest.weight; // kept in sync for backward compat / exports
     document.getElementById('logWeightVal').value = '';
     document.getElementById('logWeightNote').value = '';
     NT.saveState();
@@ -342,7 +344,8 @@
     if (ep) {
       const pr = NT.state.exercisePresets.find(x => x.id === ep.dataset.logexpreset);
       if (pr) {
-        const kcal = pr.overrideKcal !== null ? pr.overrideKcal : estimateExKcal(pr.activity, pr.distanceKm, pr.minutes, p.currentWeight);
+        const currentWeight = (NT.getEffectiveCurrentWeight ? NT.getEffectiveCurrentWeight(p) : p.currentWeight);
+        const kcal = pr.overrideKcal !== null ? pr.overrideKcal : estimateExKcal(pr.activity, pr.distanceKm, pr.minutes, currentWeight);
         NT.state.exerciseLogs.push({ id: uid('ex'), profileId: p.id, date: currentLogDate, activity: pr.activity, distanceKm: pr.distanceKm, minutes: pr.minutes, kcal });
         saveState(); renderAll(); toast(t('toast.loggedItem', { name: pr.name }));
       }

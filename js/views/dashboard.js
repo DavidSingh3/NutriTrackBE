@@ -7,15 +7,17 @@
   const NT = (window.NT = window.NT || {});
 
   function renderDashboard() {
-    const { t, escapeHtml, round1, todayStr, shiftDate, getActiveProfile, calcMetrics, getDaySummary, chartConfigs, renderLineChart, renderBarChart } = NT;
+    const { t, escapeHtml, round1, todayStr, shiftDate, getActiveProfile, getEffectiveCurrentWeight, calcMetrics, getDaySummary, chartConfigs, renderLineChart, renderBarChart } = NT;
     const p = getActiveProfile();
     if (!p) return;
     const m = calcMetrics(p);
     const ds = getDaySummary(p.id, todayStr());
     const remaining = m.targetKcal - ds.net;
-    const lost = round1(p.startWeight - p.currentWeight);
-    const toGo = round1(Math.max(0, p.currentWeight - p.targetWeight));
-    const totalToLose = Math.max(0.1, p.startWeight - p.targetWeight);
+    const currentWeight = getEffectiveCurrentWeight(p);
+    const startWeight = Number(p.startWeight) || currentWeight;
+    const lost = round1(startWeight - currentWeight);
+    const toGo = round1(Math.max(0, currentWeight - p.targetWeight));
+    const totalToLose = Math.max(0.1, startWeight - p.targetWeight);
     const pctGoal = Math.min(100, Math.max(0, Math.round((lost / totalToLose) * 100)));
     const weeksLeft = (toGo > 0 && p.goalRate < 0) ? Math.ceil(toGo / Math.abs(p.goalRate)) : 0;
     const sexLabel = p.sex === 'female' ? t('prof.female') : t('prof.male');
@@ -55,8 +57,8 @@
       <div class="stat-card">
         <button class="info-btn" data-info="currentWeight" aria-label="${escapeHtml(t('dash.currentWeight'))}">i</button>
         <div class="stat-label">${escapeHtml(t('dash.currentWeight'))}</div>
-        <div class="stat-value">${p.currentWeight} <span style="font-size:14px;">kg</span></div>
-        <div class="stat-sub">${escapeHtml(t('dash.startWeight', { w: p.startWeight }))}</div>
+        <div class="stat-value">${round1(currentWeight)} <span style="font-size:14px;">kg</span></div>
+        <div class="stat-sub">${escapeHtml(t('dash.startWeight', { w: round1(startWeight) }))}</div>
       </div>
       <div class="stat-card">
         <button class="info-btn" data-info="targetWeight" aria-label="${escapeHtml(t('dash.targetWeight'))}">i</button>

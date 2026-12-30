@@ -63,7 +63,6 @@
   });
 
   document.getElementById('headerLangSelect').addEventListener('change', (e) => NT.setLanguage(e.target.value));
-  document.getElementById('settingsLangSelect').addEventListener('change', (e) => NT.setLanguage(e.target.value));
 
   function renderAll() {
     updateNavLocks();
