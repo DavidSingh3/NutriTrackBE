@@ -91,3 +91,26 @@
   .content { padding: 14px; }
   .page-title { font-size: 17px; }
 }
+
+/* Sidebar footer / version */
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px 8px 4px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.version-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-subtle);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.version-btn:hover { color: var(--accent); text-decoration: underline; }
+.version-label { color: var(--text-muted); }

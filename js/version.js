@@ -1,0 +1,84 @@
+/* ============================================================
+   APP VERSION & CHANGELOG
+   Update APP_VERSION and CHANGELOG on every committed change.
+   ============================================================ */
+(() => {
+  'use strict';
+  const NT = (window.NT = window.NT || {});
+
+  NT.APP_VERSION = '1.2.0';
+
+  NT.CHANGELOG = [
+    {
+      version: '1.2.0',
+      date: '2026-12-30',
+      changes: [
+        'Fixed weight trend chart tooltip rendering (broken tooltip attributes could leak raw SVG/HTML text under the chart).',
+        'Added sidebar version footer with clickable changelog modal.',
+        'Added AGENTS.md with instructions to bump semver/changelog and commit work immediately.'
+      ]
+    },
+    {
+      version: '1.1.0',
+      date: '2026-12-30',
+      changes: [
+        'Added combined Weight Trend, Estimate & Goal widget in Analytics.',
+        'Shows logged weight, 7-day moving average, calorie-based estimate, and profile goal trajectory.',
+        'Added forecast horizon controls (+14D/+30D), series toggles, and ETA/pace insights.'
+      ]
+    },
+    {
+      version: '1.0.0',
+      date: '2026-12-30',
+      changes: [
+        'Initial NutriTrack BE app: dashboard, analytics, daily log, batch meals, custom foods, Belgian food DB, profiles, and localStorage persistence.'
+      ]
+    }
+  ];
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderChangelog() {
+    const list = document.getElementById('changelogList');
+    const label = document.getElementById('changelogVersionLabel');
+    if (label) label.textContent = `Current version: v${NT.APP_VERSION}`;
+    if (!list) return;
+    list.innerHTML = NT.CHANGELOG.map(entry => `
+      <div class="changelog-entry">
+        <div class="changelog-entry-head">
+          <div class="changelog-version">v${escapeHtml(entry.version)}</div>
+          <div class="changelog-date">${escapeHtml(entry.date)}</div>
+        </div>
+        <ul class="changelog-items">
+          ${(entry.changes || []).map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+        </ul>
+      </div>
+    `).join('');
+  }
+
+  function initVersionUI() {
+    const text = document.getElementById('appVersionText');
+    if (text) text.textContent = NT.APP_VERSION;
+    renderChangelog();
+    const btn = document.getElementById('versionBtn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        renderChangelog();
+        if (NT.openModal) NT.openModal('changelogModal');
+        else document.getElementById('changelogModal').classList.add('open');
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initVersionUI);
+  } else {
+    initVersionUI();
+  }
+})();

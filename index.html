@@ -33,6 +33,12 @@
       <button class="nav-btn" data-view="database"><span class="nav-icon">🇧🇪</span> <span data-i18n="nav.database">Belgian Food DB</span></button>
       <button class="nav-btn" data-view="profiles"><span class="nav-icon">👤</span> <span data-i18n="nav.profiles">Profiles &amp; Data</span></button>
     </nav>
+    <div class="sidebar-footer">
+      <button type="button" class="version-btn" id="versionBtn" aria-label="Show changelog">
+        <span class="version-label">v</span><span id="appVersionText">0.0.0</span>
+      </button>
+      <div class="text-xs text-subtle">NutriTrack BE</div>
+    </div>
   </aside>
 
   <!-- ======================== MAIN AREA ======================== -->
@@ -761,6 +767,21 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="changelogModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" data-i18n="modal.changelogTitle">Changelog</h3>
+        <div class="text-sm text-subtle" id="changelogVersionLabel"></div>
+      </div>
+      <button class="btn btn-secondary btn-sm" data-close="changelogModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="changelogList" class="changelog-list"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="missingModal">
   <div class="modal">
     <div class="modal-header">
@@ -841,6 +862,7 @@
 
 <!-- Core -->
 <script src="js/utils.js"></script>
+<script src="js/version.js"></script>
 <script src="js/data.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/state.js"></script>

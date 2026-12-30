@@ -280,3 +280,13 @@ tbody tr:hover { background: rgba(13,148,136,0.04); }
   animation: fadeIn 0.2s ease;
 }
 @media (max-width: 900px) { #toastBox { bottom: 84px; right: 14px; left: 14px; } }
+
+/* Changelog modal */
+.changelog-list { display: flex; flex-direction: column; gap: 14px; }
+.changelog-entry { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.changelog-entry:last-child { border-bottom: none; padding-bottom: 0; }
+.changelog-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.changelog-version { font-size: 14px; font-weight: 800; color: var(--text-main); }
+.changelog-date { font-size: 12px; color: var(--text-subtle); }
+.changelog-items { margin: 0; padding-left: 18px; color: var(--text-muted); }
+.changelog-items li { margin: 4px 0; font-size: 13px; line-height: 1.5; }

@@ -46,7 +46,7 @@
     const pts = values.map((v, i) => `${xOf(i)},${yOf(v)}`).join(' ');
     const dots = values.map((v, i) =>
       `<circle cx="${xOf(i)}" cy="${yOf(v)}" r="${big ? 6 : 4.5}" fill="${color}" stroke="var(--bg-surface)" stroke-width="2"
-        class="chart-pt" data-tip="${NT.escapeHtml(labels[i])}: <strong>${NT.round1(v)} ${unit}</strong>" style="cursor:pointer;"/>`
+        class="chart-pt" data-tip-label="${NT.escapeHtml(labels[i])}" data-tip-value="${NT.round1(v)} ${unit}" style="cursor:pointer;"/>`
     ).join('');
 
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
@@ -86,7 +86,7 @@
       const y = yOf(values[i]);
       const h = Math.max(2, (H - padB) - y);
       bars += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${values[i] > (targetVal || Infinity) ? '#f97316' : color}"
-        class="chart-pt" data-tip="${NT.escapeHtml(lbl)}: <strong>${Math.round(values[i])} ${unit}</strong>" style="cursor:pointer;"/>`;
+        class="chart-pt" data-tip-label="${NT.escapeHtml(lbl)}" data-tip-value="${Math.round(values[i])} ${unit}" style="cursor:pointer;"/>`;
       if (i % step === 0 || i === labels.length - 1) {
         xLabels += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--text-subtle)">${NT.escapeHtml(lbl.slice(5))}</text>`;
       }
@@ -197,9 +197,8 @@
       const dotsHtml = showDots ? vals.map((v, i) => {
         if (v === null || v === undefined || isNaN(v)) return '';
         const nv = Number(v);
-        const tip = `${NT.escapeHtml(labels[i])} • <span style="color:${s.color}">●</span> ${NT.escapeHtml(s.name)}: <strong>${nv.toFixed(2)} ${unit}</strong>`;
         return `<circle cx="${xOf(i)}" cy="${yOf(nv)}" r="${r}" fill="${s.color}" stroke="var(--bg-surface)" stroke-width="1.5"
-          class="chart-pt" data-tip="${tip}" style="cursor:pointer;"/>`;
+          class="chart-pt" data-tip-label="${NT.escapeHtml(labels[i])}" data-tip-name="${NT.escapeHtml(s.name)}" data-tip-color="${NT.escapeHtml(s.color)}" data-tip-value="${nv.toFixed(2)} ${unit}" style="cursor:pointer;"/>`;
       }).join('') : '';
 
       return pathHtml + dotsHtml;
@@ -217,7 +216,15 @@
   document.addEventListener('mouseover', (e) => {
     const pt = e.target.closest('.chart-pt');
     if (!pt) return;
-    chartTip.innerHTML = pt.getAttribute('data-tip');
+    const label = pt.getAttribute('data-tip-label') || '';
+    const name = pt.getAttribute('data-tip-name') || '';
+    const color = pt.getAttribute('data-tip-color') || '';
+    const value = pt.getAttribute('data-tip-value') || '';
+    if (name) {
+      chartTip.innerHTML = `${NT.escapeHtml(label)} • <span style="color:${NT.escapeHtml(color)}">●</span> ${NT.escapeHtml(name)}: <strong>${NT.escapeHtml(value)}</strong>`;
+    } else {
+      chartTip.innerHTML = `${NT.escapeHtml(label)}: <strong>${NT.escapeHtml(value)}</strong>`;
+    }
     chartTip.classList.add('show');
   });
 
