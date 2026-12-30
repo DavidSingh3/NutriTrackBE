@@ -97,13 +97,15 @@
     const calcStart = anchorDate < windowStart ? anchorDate : windowStart;
     const calcDates = buildDateRange(calcStart, windowEnd);
     const getSummary = (d) => dayMap.get(d) || NT.getDaySummary(pid, d);
+    const dailyTdee = (m && m.tdee) ? Number(m.tdee) : 0;
     const cumulativeByDate = new Map();
     for (const d of calcDates) {
       const s = getSummary(d);
       const hasFoodLog = s ? s.foods.length > 0 : false;
       // Only apply calorie delta on days with food logs; unlogged days held flat (conservative)
       if (hasFoodLog && s) {
-        cumulativeKcal += (s.intake.kcal - s.burned);
+        const dailyBurn = dailyTdee + (Number(s.burned) || 0);
+        cumulativeKcal += (s.intake.kcal - dailyBurn);
       }
       cumulativeByDate.set(d, cumulativeKcal);
     }
@@ -135,8 +137,9 @@
 
     // Forecast: extend from window end using avg daily balance over logged days in window
     const loggedDays = summaries.filter(s => s.foods.length > 0);
+    const dailyTdeeForAvg = (m && m.tdee) ? Number(m.tdee) : 0;
     const avgDailyBalance = loggedDays.length
-      ? loggedDays.reduce((a, s) => a + (s.intake.kcal - s.burned), 0) / loggedDays.length
+      ? loggedDays.reduce((a, s) => a + (s.intake.kcal - (dailyTdeeForAvg + (Number(s.burned) || 0))), 0) / loggedDays.length
       : null;
 
     // last estimated weight at window end (or anchor)

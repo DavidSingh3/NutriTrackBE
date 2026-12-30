@@ -6,9 +6,16 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.2.0';
+  NT.APP_VERSION = '1.2.1';
 
   NT.CHANGELOG = [
+    {
+      version: '1.2.1',
+      date: '2026-12-31',
+      changes: [
+        'Fixed calorie-estimated weight to include TDEE + exercise burn (previously used exercise only, overstating weight gain/loss).'
+      ]
+    },
     {
       version: '1.2.0',
       date: '2026-12-30',
