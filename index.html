@@ -146,6 +146,7 @@
         <div class="card mb-16">
           <div class="flex justify-between items-center flex-wrap gap-12">
             <div class="pill-row" id="analyticsPresets">
+              <button class="chip" data-range="1" data-i18n="an.1d">1D</button>
               <button class="chip" data-range="7" data-i18n="an.7d">7D</button>
               <button class="chip active" data-range="14" data-i18n="an.14d">14D</button>
               <button class="chip" data-range="30" data-i18n="an.30d">30D</button>
@@ -155,14 +156,17 @@
             <div class="flex items-center flex-wrap gap-8">
               <button class="btn btn-secondary btn-sm" id="analyticsPrevBtn" data-i18n="an.prev">← Prev</button>
               <input type="date" class="input" id="analyticsStartDate" style="width:auto;">
-              <span class="text-subtle">→</span>
+              <span class="text-subtle" id="analyticsDateSep">→</span>
               <input type="date" class="input" id="analyticsEndDate" style="width:auto;">
               <button class="btn btn-secondary btn-sm" id="analyticsNextBtn" data-i18n="an.next">Next →</button>
+              <button class="btn btn-secondary btn-sm" id="analyticsTodayBtn" data-i18n="an.today">Today</button>
             </div>
           </div>
         </div>
 
         <div class="grid-4 mb-16" id="analyticsKpis"></div>
+
+        <div class="card mb-16" id="analyticsBalanceCard"></div>
 
         <div class="grid-2 mb-16">
           <div class="card">
