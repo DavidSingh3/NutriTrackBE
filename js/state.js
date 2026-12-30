@@ -100,8 +100,10 @@
     const w = Number(weightKg) || 90;
     const dist = Number(distanceKm) || 0;
     const min = Number(minutes) || 0;
-    if (dist > 0) return Math.round(w * dist * (activity === 'Jog' ? 1.03 : 0.72));
-    const met = activity === 'Jog' ? 8.0 : 3.5;
+    const distFactor = { Walk: 0.72, Jog: 1.03, Cycling: 0.35 };
+    const metFactor = { Walk: 3.5, Jog: 8.0, Cycling: 6.8 };
+    if (dist > 0) return Math.round(w * dist * (distFactor[activity] ?? 0.72));
+    const met = metFactor[activity] ?? 3.5;
     return Math.round((met * 3.5 * w / 200) * min);
   }
 

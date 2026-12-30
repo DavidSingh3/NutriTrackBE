@@ -291,9 +291,15 @@
       : `<span class="text-sm text-subtle">${escapeHtml(t('ex.noPresets'))}</span>`;
     updateExEstLabel();
 
+    function exLabel(act) {
+      if (act === 'Jog') return t('ex.jog');
+      if (act === 'Cycling') return t('ex.cycling');
+      return t('ex.walk');
+    }
+
     document.getElementById('exLogBody').innerHTML = ds.exs.map(e => `
       <tr>
-        <td class="fw-600">${escapeHtml(e.activity === 'Jog' ? t('ex.jog') : t('ex.walk'))}</td>
+        <td class="fw-600">${escapeHtml(exLabel(e.activity))}</td>
         <td>${e.distanceKm} km</td><td>${e.minutes} min</td><td>${e.kcal} kcal</td>
         <td>
           <button class="btn btn-secondary btn-sm" data-editex="${e.id}">${escapeHtml(t('btn.edit'))}</button>
@@ -379,7 +385,7 @@
       openEditModal(t('edit.exTitle'), `
         <div class="form-grid">
           <div class="field"><label>${escapeHtml(t('col.date'))}</label><input type="date" id="ed_date" class="input" value="${item.date}"></div>
-          <div class="field"><label>${escapeHtml(t('ex.activity'))}</label><select id="ed_act" class="select"><option value="Walk" ${item.activity === 'Walk' ? 'selected' : ''}>${escapeHtml(t('ex.walk'))}</option><option value="Jog" ${item.activity === 'Jog' ? 'selected' : ''}>${escapeHtml(t('ex.jog'))}</option></select></div>
+          <div class="field"><label>${escapeHtml(t('ex.activity'))}</label><select id="ed_act" class="select"><option value="Walk" ${item.activity === 'Walk' ? 'selected' : ''}>${escapeHtml(t('ex.walk'))}</option><option value="Jog" ${item.activity === 'Jog' ? 'selected' : ''}>${escapeHtml(t('ex.jog'))}</option><option value="Cycling" ${item.activity === 'Cycling' ? 'selected' : ''}>${escapeHtml(t('ex.cycling'))}</option></select></div>
           <div class="field"><label>${escapeHtml(t('ex.distance'))}</label><input type="number" step="0.1" id="ed_dist" class="input" value="${item.distanceKm}"></div>
           <div class="field"><label>${escapeHtml(t('ex.duration'))}</label><input type="number" id="ed_min" class="input" value="${item.minutes}"></div>
           <div class="field"><label>${escapeHtml(t('ex.burned'))}</label><input type="number" id="ed_kcal" class="input" value="${item.kcal}"></div>
