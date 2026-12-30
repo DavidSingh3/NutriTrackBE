@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriTrack BE — Weight Loss &amp; Nutrition Tracker</title>
+  <meta name="theme-color" content="#0d9488">
+  <link rel="manifest" href="manifest.json">
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='38' font-weight='800' fill='%23ffffff'%3EN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ======================== SIDEBAR ======================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">N</div>
+      <div>
+        <div class="brand-text">NutriTrack BE</div>
+        <div class="brand-sub" data-i18n="brand.sub">Offline Tracker</div>
+      </div>
+    </div>
+    <nav class="nav-list">
+      <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">📊</span> <span data-i18n="nav.dashboard">Dashboard</span></button>
+      <button class="nav-btn" data-view="analytics"><span class="nav-icon">📈</span> <span data-i18n="nav.analytics">Analytics</span></button>
+      <button class="nav-btn" data-view="log"><span class="nav-icon">📝</span> <span data-i18n="nav.log">Daily Log</span></button>
+      <button class="nav-btn" data-view="batches"><span class="nav-icon">🍲</span> <span data-i18n="nav.batches">Batch Meals</span></button>
+      <button class="nav-btn" data-view="custom"><span class="nav-icon">🛒</span> <span data-i18n="nav.custom">Store &amp; Custom</span></button>
+      <button class="nav-btn" data-view="database"><span class="nav-icon">🇧🇪</span> <span data-i18n="nav.database">Belgian Food DB</span></button>
+      <button class="nav-btn" data-view="profiles"><span class="nav-icon">👤</span> <span data-i18n="nav.profiles">Profiles &amp; Data</span></button>
+    </nav>
+  </aside>
+
+  <!-- ======================== MAIN AREA ======================== -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="flex items-center gap-12">
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <select id="headerLangSelect" class="profile-select" data-i18n-aria="settings.language" data-i18n-title="settings.language">
+          <option value="en">EN</option>
+          <option value="nl">NL</option>
+        </select>
+        <select id="headerProfileSelect" class="profile-select" data-i18n-aria="prof.switchAria"></select>
+        <button id="themeToggle" class="btn btn-secondary btn-icon" data-i18n-title="theme.toggle">🌙</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== VIEW: DASHBOARD ==================== -->
+      <section class="view-section active" id="view-dashboard">
+        <div class="flex justify-between items-center flex-wrap gap-12 mb-16">
+          <div>
+            <h2 style="margin:0; font-size:22px;" id="dashWelcome">Welcome back!</h2>
+            <div class="text-sm text-subtle" id="dashProfileMeta"></div>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-primary btn-sm" data-goto="log" data-i18n="dash.quickLog">＋ Log Today</button>
+            <button class="btn btn-secondary btn-sm" data-goto="analytics" data-i18n="dash.viewCharts">📈 View Charts</button>
+          </div>
+        </div>
+
+        <div class="grid-4 mb-16" id="dashCalorieCards"></div>
+        <div class="grid-4 mb-16" id="dashGoalCards"></div>
+
+        <div class="grid-2 mb-16">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title flex items-center gap-8">
+                  <span data-i18n="dash.macrosTitle">Today's Macros</span>
+                  <button class="info-btn" data-info="macros" data-i18n-aria="info.macrosAria">i</button>
+                </div>
+                <div class="card-subtitle"><span class="jargon" data-term="Macros" tabindex="0">Macros</span> — <span data-i18n="dash.macrosSub">uncapped % of daily target</span></div>
+              </div>
+            </div>
+            <div id="dashMacroBars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title flex items-center gap-8">
+                  <span data-i18n="dash.metabolicTitle">Metabolic Overview</span>
+                  <button class="info-btn" data-info="metabolic" data-i18n-aria="info.metabolicAria">i</button>
+                </div>
+                <div class="card-subtitle">Mifflin-St Jeor <span class="jargon" data-term="BMR" tabindex="0">BMR</span> &amp; <span class="jargon" data-term="TDEE" tabindex="0">TDEE</span></div>
+              </div>
+            </div>
+            <div id="dashMetabolicList"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title flex items-center gap-8">
+                  <span data-i18n="dash.weightChart">Weight Trend</span>
+                  <button class="info-btn" data-info="weightChart" data-i18n-aria="info.weightChartAria">i</button>
+                </div>
+                <div class="card-subtitle" data-i18n="dash.weightChartSub">kg over time vs target</div>
+              </div>
+              <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="dashWeight" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="chart-box" id="dashWeightChart"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title flex items-center gap-8">
+                  <span data-i18n="dash.calChart">7-Day Calorie Intake vs Target</span>
+                  <button class="info-btn" data-info="calChart" data-i18n-aria="info.calChartAria">i</button>
+                </div>
+                <div class="card-subtitle" data-i18n="dash.calChartSub">Net kcal compared to daily goal</div>
+              </div>
+              <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="dashCal" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="chart-box" id="dashCalChart"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: ANALYTICS ==================== -->
+      <section class="view-section" id="view-analytics">
+        <div class="card mb-16">
+          <div class="flex justify-between items-center flex-wrap gap-12">
+            <div class="pill-row" id="analyticsPresets">
+              <button class="chip" data-range="7" data-i18n="an.7d">7D</button>
+              <button class="chip active" data-range="14" data-i18n="an.14d">14D</button>
+              <button class="chip" data-range="30" data-i18n="an.30d">30D</button>
+              <button class="chip" data-range="90" data-i18n="an.90d">90D</button>
+              <button class="chip" data-range="all" data-i18n="an.all">All</button>
+            </div>
+            <div class="flex items-center flex-wrap gap-8">
+              <button class="btn btn-secondary btn-sm" id="analyticsPrevBtn" data-i18n="an.prev">← Prev</button>
+              <input type="date" class="input" id="analyticsStartDate" style="width:auto;">
+              <span class="text-subtle">→</span>
+              <input type="date" class="input" id="analyticsEndDate" style="width:auto;">
+              <button class="btn btn-secondary btn-sm" id="analyticsNextBtn" data-i18n="an.next">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4 mb-16" id="analyticsKpis"></div>
+
+        <div class="grid-2 mb-16">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="an.weightTitle">Weight vs Target (kg)</div>
+              <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anWeight" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="chart-box" id="anWeightChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="an.calTitle">Net Calories vs Target (kcal)</div>
+              <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anCal" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="chart-box" id="anCalChart"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" data-i18n="an.proteinTitle">Protein vs Target (g)</div>
+            <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anProtein" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="chart-box" id="anProteinChart"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: DAILY LOG ==================== -->
+      <section class="view-section" id="view-log">
+        <div class="card mb-16">
+          <div class="flex justify-between items-center flex-wrap gap-12">
+            <div class="flex items-center gap-8 flex-wrap">
+              <button class="btn btn-secondary btn-sm" id="prevDateBtn">←</button>
+              <input type="date" class="input" id="logDateInput" style="width:auto; font-weight:700;">
+              <button class="btn btn-secondary btn-sm" id="nextDateBtn">→</button>
+              <button class="btn btn-secondary btn-sm" id="todayDateBtn" data-i18n="log.today">Today</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="openMissingBtn">
+              🕵️ <span data-i18n="log.missing">Missing Logs</span>
+              <span class="badge badge-warn" id="missingCountBadge">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="subtabs">
+          <button class="subtab-btn active" data-logtab="food">🍽️ <span data-i18n="log.tabFood">Food &amp; Drinks</span></button>
+          <button class="subtab-btn" data-logtab="exercise">🏃 <span data-i18n="log.tabEx">Exercise</span></button>
+          <button class="subtab-btn" data-logtab="weight">⚖️ <span data-i18n="log.tabWeight">Weight</span></button>
+        </div>
+
+        <!-- Food Sub-panel -->
+        <div id="logPanel-food">
+          <div class="card mb-16">
+            <div class="card-title mb-8" data-i18n="log.favoritesTitle">⭐ Quick Meals / Favorites</div>
+            <div class="pill-row" id="favoritesBar"></div>
+          </div>
+
+          <div class="card mb-16">
+            <div class="card-header">
+              <div class="card-title" data-i18n="log.logFoodTitle">Log Food / Meal</div>
+              <select id="foodSourceSelect" class="select" style="width:auto;">
+                <option value="batch" data-i18n="log.srcBatch">Batch Meal Instance</option>
+                <option value="custom" data-i18n="log.srcCustom">Store-Bought / Custom Food</option>
+                <option value="db" data-i18n="log.srcDb">Belgian Food DB</option>
+                <option value="combo" data-i18n="log.srcCombo">Quick Multi-Ingredient Meal</option>
+              </select>
+            </div>
+
+            <div id="srcPanel-batch" class="form-grid items-center">
+              <div class="field">
+                <label data-i18n="batch.colName">Batch Meal</label>
+                <select id="logBatchSelect" class="select"></select>
+              </div>
+              <div class="field">
+                <label data-i18n="log.portionsLabel">Portions (decimals OK)</label>
+                <input type="number" step="0.25" min="0.1" value="1" id="logBatchPortions" class="input">
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" id="logBatchBtn" data-i18n="log.addBatchBtn">＋ Log Batch</button>
+              </div>
+            </div>
+
+            <div id="srcPanel-custom" style="display:none;" class="form-grid">
+              <div class="field">
+                <label data-i18n="nav.custom">Custom Food</label>
+                <select id="logCustomSelect" class="select"></select>
+              </div>
+              <div class="field">
+                <label data-i18n="log.gramsLabel">Grams (g)</label>
+                <input type="number" min="1" value="100" id="logCustomGrams" class="input">
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" id="logCustomBtn" data-i18n="log.addCustomBtn">＋ Log Custom</button>
+              </div>
+            </div>
+
+            <div id="srcPanel-db" style="display:none;" class="form-grid">
+              <div class="field">
+                <label data-i18n="log.searchDbLabel">Search Belgian DB</label>
+                <input type="text" id="logDbSearch" class="input" data-i18n-placeholder="log.searchDbPh">
+              </div>
+              <div class="field">
+                <label data-i18n="db.colItem">Food Item</label>
+                <select id="logDbSelect" class="select"></select>
+              </div>
+              <div class="field">
+                <label data-i18n="log.gramsLabel">Grams (g)</label>
+                <input type="number" min="1" value="100" id="logDbGrams" class="input">
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" id="logDbBtn" data-i18n="log.addFoodBtn">＋ Log Food</button>
+              </div>
+            </div>
+
+            <div id="srcPanel-combo" style="display:none;">
+              <div class="form-grid mb-12">
+                <div class="field">
+                  <label data-i18n="log.mealNameLabel">Meal Name</label>
+                  <input type="text" id="comboName" class="input" data-i18n-placeholder="log.mealNamePh">
+                </div>
+                <div class="field">
+                  <label data-i18n="log.searchIngLabel">Search Ingredient</label>
+                  <input type="text" id="comboIngSearch" class="input" data-i18n-placeholder="filterPh">
+                </div>
+                <div class="field">
+                  <label data-i18n="log.ingLabel">Ingredient</label>
+                  <select id="comboIngSelect" class="select"></select>
+                </div>
+                <div class="field">
+                  <label data-i18n="log.gramsLabel">Grams (g)</label>
+                  <input type="number" min="1" value="100" id="comboIngGrams" class="input">
+                </div>
+                <div class="field">
+                  <label>&nbsp;</label>
+                  <button class="btn btn-secondary" id="comboAddIngBtn" data-i18n="log.addIngBtn">＋ Add Ingredient</button>
+                </div>
+              </div>
+              <div id="comboIngList" class="mb-12 text-sm"></div>
+              <div class="flex items-center justify-between flex-wrap gap-12">
+                <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
+                  <input type="checkbox" id="comboSaveFav"> <span data-i18n="log.saveFavChk">Save as Favorite (one-click bar)</span>
+                </label>
+                <button class="btn btn-primary" id="logComboBtn" data-i18n="log.addComboBtn">＋ Log Multi-Ingredient Meal</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="log.loggedFoodsTitle">Logged Foods</div>
+              <div class="text-sm fw-700 text-accent" id="logFoodTotalLabel"></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col.item">Item</th>
+                    <th data-i18n="col.source">Source</th>
+                    <th data-i18n="col.kcal">kcal</th>
+                    <th data-i18n="col.protein">Protein (g)</th>
+                    <th data-i18n="col.carbs">Carbs (g)</th>
+                    <th data-i18n="col.fat">Fat (g)</th>
+                    <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="foodLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exercise Sub-panel -->
+        <div id="logPanel-exercise" style="display:none;">
+          <div class="card mb-16">
+            <div class="card-title mb-8" data-i18n="ex.presetsTitle">⚡ Exercise Presets</div>
+            <div class="pill-row" id="exPresetsBar"></div>
+          </div>
+
+          <div class="card mb-16">
+            <div class="card-title mb-12" data-i18n="ex.logTitle">Log Exercise</div>
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="ex.activity">Activity</label>
+                <select id="logExActivity" class="select">
+                  <option value="Walk" data-i18n="ex.walk">Walk</option>
+                  <option value="Jog" data-i18n="ex.jog">Jog</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="ex.distance">Distance (km)</label>
+                <input type="number" step="0.1" min="0" value="10" id="logExDistance" class="input">
+              </div>
+              <div class="field">
+                <label data-i18n="ex.duration">Duration (min)</label>
+                <input type="number" min="1" value="110" id="logExMinutes" class="input">
+              </div>
+              <div class="field">
+                <label data-i18n="ex.overrideKcal">Override kcal (optional)</label>
+                <input type="number" min="0" id="logExOverrideKcal" class="input" data-i18n-placeholder="ex.autoEstPh">
+              </div>
+              <div class="field">
+                <label data-i18n="ex.presetName">Preset Name (optional)</label>
+                <input type="text" id="logExPresetName" class="input" data-i18n-placeholder="ex.presetPh">
+              </div>
+            </div>
+            <div class="flex gap-8 mt-12 flex-wrap">
+              <button class="btn btn-primary" id="logExBtn" data-i18n="ex.logBtn">＋ Log Exercise</button>
+              <button class="btn btn-secondary" id="saveExPresetBtn" data-i18n="ex.savePresetBtn">💾 Save as Preset</button>
+              <span class="text-sm text-subtle" style="align-self:center;" id="logExEstLabel"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title mb-12" data-i18n="ex.loggedTitle">Logged Exercise</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="ex.activity">Activity</th>
+                    <th data-i18n="ex.distance">Distance (km)</th>
+                    <th data-i18n="ex.duration">Duration (min)</th>
+                    <th data-i18n="ex.burned">Burned (kcal)</th>
+                    <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="exLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weight Sub-panel -->
+        <div id="logPanel-weight" style="display:none;">
+          <div class="card mb-16">
+            <div class="card-title mb-12" data-i18n="w.logTitle">Log Weight</div>
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="w.weightKg">Weight (kg)</label>
+                <input type="number" step="0.1" min="20" max="300" id="logWeightVal" class="input" data-i18n-placeholder="w.weightPh">
+              </div>
+              <div class="field">
+                <label data-i18n="w.note">Note (optional)</label>
+                <input type="text" id="logWeightNote" class="input" data-i18n-placeholder="w.notePh">
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" id="logWeightBtn" data-i18n="w.logBtn">＋ Log Weight</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title mb-12" data-i18n="w.historyTitle">Weight History</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col.date">Date</th>
+                    <th data-i18n="w.weightKg">Weight (kg)</th>
+                    <th data-i18n="w.delta">Delta (kg)</th>
+                    <th data-i18n="w.note">Note</th>
+                    <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="weightLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: BATCH MEALS ==================== -->
+      <section class="view-section" id="view-batches">
+        <div class="card mb-16">
+          <div class="card-title mb-12" data-i18n="batch.createTitle">Create Batch Meal Instance</div>
+          <div class="form-grid mb-12">
+            <div class="field">
+              <label data-i18n="batch.mealName">Meal Name</label>
+              <input type="text" id="batchName" class="input" data-i18n-placeholder="batch.mealNamePh">
+            </div>
+            <div class="field">
+              <label data-i18n="batch.totalPortions">Total Portions</label>
+              <input type="number" step="0.5" min="1" value="6" id="batchPortions" class="input">
+            </div>
+            <div class="field">
+              <label data-i18n="batch.portionLabel">Portion Label</label>
+              <input type="text" id="batchLabel" class="input" value="plate">
+            </div>
+          </div>
+          <div class="form-grid mb-12">
+            <div class="field">
+              <label data-i18n="batch.searchIng">Search Ingredient (DB / Custom)</label>
+              <input type="text" id="batchIngSearch" class="input" data-i18n-placeholder="filterPh">
+            </div>
+            <div class="field">
+              <label data-i18n="log.ingLabel">Ingredient</label>
+              <select id="batchIngSelect" class="select"></select>
+            </div>
+            <div class="field">
+              <label data-i18n="log.gramsLabel">Grams (g)</label>
+              <input type="number" min="1" value="100" id="batchIngGrams" class="input">
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn btn-secondary" id="batchAddIngBtn" data-i18n="log.addIngBtn">＋ Add Ingredient</button>
+            </div>
+          </div>
+          <div id="batchDraftIngList" class="mb-12"></div>
+          <button class="btn btn-primary" id="saveBatchBtn" data-i18n="batch.saveBtn">💾 Save Batch Meal</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" data-i18n="batch.listTitle">Your Batch Meals</div>
+            <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
+              <input type="checkbox" id="showArchivedBatches"> <span data-i18n="batch.showArchived">Show archived</span>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col.name">Name</th>
+                  <th data-i18n="batch.remaining">Remaining</th>
+                  <th data-i18n="batch.kcalPer">kcal / portion</th>
+                  <th data-i18n="batch.pcf">P / C / F (g)</th>
+                  <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="batchesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: STORE & CUSTOM ==================== -->
+      <section class="view-section" id="view-custom">
+        <div class="card mb-16">
+          <div class="card-title mb-8" data-i18n="cust.barcodeTitle">📦 Open Food Facts Barcode Lookup</div>
+          <div class="flex flex-wrap gap-8 items-center">
+            <input type="text" id="custBarcode" class="input" style="max-width:260px;" data-i18n-placeholder="cust.barcodePh">
+            <button class="btn btn-primary" id="lookupBarcodeBtn" data-i18n="cust.lookupBtn">🔍 Lookup Barcode</button>
+            <button class="btn btn-secondary" id="scanBarcodeBtn" data-i18n="cust.scanBtn">📷 Scan with Camera</button>
+            <span class="text-sm text-subtle" id="barcodeStatus"></span>
+          </div>
+        </div>
+
+        <div class="card mb-16">
+          <div class="card-title mb-12" data-i18n="cust.addTitle">Add Store-Bought / Custom Food</div>
+          <div class="form-grid mb-12">
+            <div class="field"><label data-i18n="col.name">Name</label><input type="text" id="custName" class="input" data-i18n-placeholder="cust.namePh"></div>
+            <div class="field"><label data-i18n="cust.brand">Brand</label><input type="text" id="custBrand" class="input" data-i18n-placeholder="cust.brandPh"></div>
+            <div class="field"><label data-i18n="cust.serving">Serving Size (g)</label><input type="number" min="1" value="100" id="custServing" class="input"></div>
+            <div class="field"><label data-i18n="cust.kcal100">kcal / 100 g</label><input type="number" step="0.1" id="custKcal" class="input" placeholder="0"></div>
+            <div class="field"><label data-i18n="cust.p100">Protein (g / 100 g)</label><input type="number" step="0.1" id="custP" class="input" placeholder="0"></div>
+            <div class="field"><label data-i18n="cust.c100">Carbs (g / 100 g)</label><input type="number" step="0.1" id="custC" class="input" placeholder="0"></div>
+            <div class="field"><label data-i18n="cust.f100">Fat (g / 100 g)</label><input type="number" step="0.1" id="custF" class="input" placeholder="0"></div>
+          </div>
+          <button class="btn btn-primary" id="saveCustomFoodBtn" data-i18n="cust.saveBtn">💾 Save Custom Food</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title mb-12" data-i18n="cust.savedTitle">Saved Custom Foods</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col.name">Name</th>
+                  <th data-i18n="cust.brand">Brand</th>
+                  <th data-i18n="cust.servingCol">Serving (g)</th>
+                  <th data-i18n="cust.kcal100">kcal / 100 g</th>
+                  <th data-i18n="col.pShort">P (g)</th>
+                  <th data-i18n="col.cShort">C (g)</th>
+                  <th data-i18n="col.fShort">F (g)</th>
+                  <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customFoodsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: BELGIAN FOOD DB ==================== -->
+      <section class="view-section" id="view-database">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="db.title">Belgian Food Database (per 100 g)</div>
+              <div class="card-subtitle" data-i18n="db.subtitle">Click any column header to sort</div>
+            </div>
+            <div class="flex gap-8 flex-wrap">
+              <input type="text" id="dbSearchInput" class="input" style="width:240px;" data-i18n-placeholder="db.searchPh">
+              <select id="dbCatFilter" class="select" style="width:180px;">
+                <option value="" data-i18n="db.allCats">All Categories</option>
+                <option value="Meat & Fish" data-i18n="db.catMeat">Meat &amp; Fish</option>
+                <option value="Dairy & Eggs" data-i18n="db.catDairy">Dairy &amp; Eggs</option>
+                <option value="Vegetables" data-i18n="db.catVeg">Vegetables</option>
+                <option value="Fruit" data-i18n="db.catFruit">Fruit</option>
+                <option value="Grains & Bread" data-i18n="db.catGrains">Grains &amp; Bread</option>
+                <option value="Pantry & Oils" data-i18n="db.catPantry">Pantry &amp; Oils</option>
+                <option value="Drinks" data-i18n="db.catDrinks">Drinks</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="db.colItem">Food Item</th>
+                  <th data-i18n="db.colCat">Category</th>
+                  <th data-i18n="col.kcal">kcal</th>
+                  <th data-i18n="col.protein">Protein (g)</th>
+                  <th data-i18n="col.carbs">Carbs (g)</th>
+                  <th data-i18n="col.fat">Fat (g)</th>
+                </tr>
+              </thead>
+              <tbody id="dbTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: PROFILES & DATA ==================== -->
+      <section class="view-section" id="view-profiles">
+        <div class="onboarding-banner mb-16" id="noProfileBanner" style="display:none;">
+          <div class="fw-700" data-i18n="prof.onboardingTitle">Welcome to NutriTrack BE</div>
+          <div class="text-sm text-muted" data-i18n="prof.onboardingDesc">Create your first profile (or import a JSON backup) to unlock the rest of the app.</div>
+        </div>
+        <div class="grid-2 mb-16">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="prof.createTitle">Create / Edit Profile</div>
+            </div>
+            <div class="form-grid mb-12">
+              <div class="field"><label data-i18n="prof.name">Name</label><input type="text" id="profName" class="input" data-i18n-placeholder="prof.namePh"></div>
+              <div class="field"><label data-i18n="prof.dob">Date of Birth</label><input type="date" id="profDob" class="input"></div>
+              <div class="field">
+                <label data-i18n="prof.sex">Sex</label>
+                <select id="profSex" class="select">
+                  <option value="male" data-i18n="prof.male">Male</option>
+                  <option value="female" data-i18n="prof.female">Female</option>
+                </select>
+              </div>
+              <div class="field"><label data-i18n="prof.height">Height (cm)</label><input type="number" id="profHeight" class="input" placeholder="175"></div>
+              <div class="field"><label data-i18n="prof.startW">Start Weight (kg)</label><input type="number" step="0.1" id="profStartW" class="input" placeholder="75"></div>
+              <div class="field"><label data-i18n="prof.currW">Current Weight (kg)</label><input type="number" step="0.1" id="profCurrW" class="input" placeholder="75"></div>
+              <div class="field"><label data-i18n="prof.targetW">Target Weight (kg)</label><input type="number" step="0.1" id="profTargetW" class="input" placeholder="70"></div>
+              <div class="field">
+                <label data-i18n="prof.activity">Activity Level</label>
+                <select id="profActivity" class="select">
+                  <option value="1.2" data-i18n="prof.actSed">Sedentary (1.2)</option>
+                  <option value="1.375" data-i18n="prof.actLight">Lightly Active (1.375)</option>
+                  <option value="1.55" data-i18n="prof.actMod">Moderately Active (1.55)</option>
+                  <option value="1.725" data-i18n="prof.actVery">Very Active (1.725)</option>
+                </select>
+              </div>
+              <div class="field"><label data-i18n="prof.goalRate">Weekly Goal (kg/wk)</label><input type="number" step="0.05" id="profGoalRate" class="input" value="-0.5"></div>
+              <div class="field"><label data-i18n="prof.proteinKg">Protein Target (g/kg)</label><input type="number" step="0.1" id="profProteinKg" class="input" value="1.7"></div>
+            </div>
+            <div class="flex gap-8">
+              <button class="btn btn-primary" id="saveProfileBtn" data-i18n="prof.saveBtn">💾 Save Profile</button>
+              <button class="btn btn-secondary" id="newProfileBtn" data-i18n="prof.newBtn">＋ New Blank</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" data-i18n="settings.title">Backup, Language &amp; Data Tools</div>
+                <div class="card-subtitle" data-i18n="settings.subtitle">Stored locally in browser localStorage</div>
+              </div>
+            </div>
+            <div class="field mb-16" style="max-width:260px;">
+              <label for="settingsLangSelect" data-i18n="settings.language">Language / Taal</label>
+              <select id="settingsLangSelect" class="select">
+                <option value="en">English (en)</option>
+                <option value="nl">Nederlands (nl)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-8 mb-16">
+              <button class="btn btn-primary btn-sm" id="exportJsonBtn" data-i18n="settings.export">⬇️ Export JSON</button>
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                <span data-i18n="settings.import">⬆️ Import JSON</span>
+                <input type="file" id="importJsonInput" accept=".json" style="display:none;">
+              </label>
+              <button class="btn btn-danger btn-sm" id="clearDataBtn" data-i18n="settings.clearAll">🗑️ Clear All Data</button>
+            </div>
+            <div class="text-sm text-subtle" data-i18n="settings.note">
+              Storage key: <code>nutritrack_be_v1</code> • Exports include profiles, logs, batches, custom foods, favorites, presets, theme, and language.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title mb-12" data-i18n="prof.listTitle">Saved Profiles</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col.name">Name</th>
+                  <th data-i18n="prof.sex">Sex</th>
+                  <th data-i18n="prof.height">Height (cm)</th>
+                  <th data-i18n="prof.currShort">Current (kg)</th>
+                  <th data-i18n="prof.targetShort">Target (kg)</th>
+                  <th data-i18n="prof.goalShort">Goal (kg/wk)</th>
+                  <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="profilesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<nav class="mobile-nav" id="mobileNav">
+  <button class="active" data-view="dashboard"><span class="m-icon">📊</span><span data-i18n="mnav.home">Home</span></button>
+  <button data-view="analytics"><span class="m-icon">📈</span><span data-i18n="mnav.charts">Charts</span></button>
+  <button data-view="log"><span class="m-icon">📝</span><span data-i18n="mnav.log">Log</span></button>
+  <button data-view="batches"><span class="m-icon">🍲</span><span data-i18n="mnav.batch">Batch</span></button>
+  <button data-view="database"><span class="m-icon">🇧🇪</span><span data-i18n="mnav.db">DB</span></button>
+  <button data-view="profiles"><span class="m-icon">👤</span><span data-i18n="mnav.profile">Profile</span></button>
+</nav>
+
+<!-- ======================== MODALS ======================== -->
+<div class="modal-overlay" id="infoModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="infoModalTitle" data-i18n="modal.infoTitle">Metric Info</h3>
+      <button class="btn btn-secondary btn-sm" data-close="infoModal">✕</button>
+    </div>
+    <div class="modal-body" id="infoModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary btn-sm" data-close="infoModal" data-i18n="modal.gotIt">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="chartModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title" id="chartModalTitle" data-i18n="modal.chartTitle">Chart</h3>
+      <button class="btn btn-secondary btn-sm" data-close="chartModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="chart-box" id="chartModalBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="missingModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" data-i18n="missing.title">🕵️ Missing Meal Logs &amp; Backfill</h3>
+      <button class="btn btn-secondary btn-sm" data-close="missingModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="text-sm text-muted mb-12" id="missingModalSummary"></div>
+      <div id="missingDatesList" class="flex" style="flex-direction:column; gap:8px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" data-close="missingModal" data-i18n="btn.close">Close</button>
+      <button class="btn btn-primary btn-sm" id="backfillSelectedBtn" data-i18n="missing.backfillBtn">Backfill Selected with Avg Macros</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="adjustBatchModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" data-i18n="adj.title">Adjust Remaining Portions</h3>
+      <button class="btn btn-secondary btn-sm" data-close="adjustBatchModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="text-sm text-muted mb-12" id="adjBatchLabel"></div>
+      <div class="field">
+        <label data-i18n="adj.label">New Remaining Portions (unlogged adjustment, e.g., waste or shared)</label>
+        <input type="number" step="0.25" min="0" id="adjBatchInput" class="input">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" data-close="adjustBatchModal" data-i18n="btn.cancel">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveAdjBatchBtn" data-i18n="btn.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="editModalTitle" data-i18n="btn.edit">Edit</h3>
+      <button class="btn btn-secondary btn-sm" data-close="editModal">✕</button>
+    </div>
+    <div class="modal-body" id="editModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" data-close="editModal" data-i18n="btn.cancel">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveEditModalBtn" data-i18n="btn.saveChanges">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="scannerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" data-i18n="scan.title">📷 Scan Barcode</h3>
+      <button class="btn btn-secondary btn-sm" id="closeScannerBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="scanner-wrap mb-12">
+        <video id="scannerVideo" playsinline muted autoplay></video>
+        <div class="scanner-reticle"></div>
+      </div>
+      <div class="text-sm text-muted mb-12" id="scannerStatus" style="text-align:center;"></div>
+      <div class="flex flex-wrap gap-8 justify-between items-center">
+        <button class="btn btn-primary btn-sm" id="snapScanBtn" data-i18n="scan.snap">📸 Snap &amp; Scan</button>
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          <span data-i18n="scan.upload">🖼️ Upload Barcode Photo</span>
+          <input type="file" id="uploadBarcodeInput" accept="image/*" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="jargonTooltip"></div>
+<div id="chartTooltip" class="chart-tooltip"></div>
+<div id="toastBox"></div>
+
+<!-- Core -->
+<script src="js/utils.js"></script>
+<script src="js/data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/state.js"></script>
+
+<!-- UI Helpers -->
+<script src="js/ui/charts.js"></script>
+<script src="js/ui/tables.js"></script>
+<script src="js/ui/tooltips.js"></script>
+
+<!-- Views -->
+<script src="js/views/dashboard.js"></script>
+<script src="js/views/analytics.js"></script>
+<script src="js/views/daily-log.js"></script>
+<script src="js/views/batches.js"></script>
+<script src="js/views/custom-foods.js"></script>
+<script src="js/views/database.js"></script>
+<script src="js/views/profiles.js"></script>
+
+<!-- Bootstrap -->
+<script src="js/app.js"></script>
+</body>
+</html>
