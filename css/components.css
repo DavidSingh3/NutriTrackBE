@@ -315,3 +315,21 @@ tbody tr:hover { background: rgba(13,148,136,0.04); }
   font-weight: 700;
   word-break: break-word;
 }
+
+/* Cloud sync */
+.cloud-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.cloud-status-pill[data-state="ok"] { color: #166534; background: #dcfce7; border-color: #86efac; }
+.cloud-status-pill[data-state="error"] { color: #991b1b; background: #fee2e2; border-color: #fca5a5; }
+.cloud-status-pill[data-state="idle"] { color: var(--text-muted); }
+.cloud-account-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

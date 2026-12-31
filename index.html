@@ -675,6 +675,32 @@
           </div>
         </div>
 
+        <div class="card mb-16">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="cloud.title">Cloud Sync (Optional)</div>
+              <div class="card-subtitle" data-i18n="cloud.subtitle">Sign in to sync your profile across devices. Local-only mode stays on this device.</div>
+            </div>
+            <div class="cloud-status-pill" id="cloudSyncStatus" data-state="off">Cloud sync not configured</div>
+          </div>
+          <div class="cloud-account-row mb-12">
+            <span class="text-sm text-subtle" data-i18n="cloud.accountLabel">Account:</span>
+            <span class="text-sm fw-600" id="cloudAccountMeta">Not signed in</span>
+          </div>
+          <div class="flex flex-wrap gap-8 mb-12">
+            <button class="btn btn-primary btn-sm" id="cloudSignInBtn" data-i18n="cloud.signIn">🔐 Sign in with Google</button>
+            <button class="btn btn-secondary btn-sm" id="cloudSignOutBtn" style="display:none;" data-i18n="cloud.signOut">Sign out</button>
+            <button class="btn btn-secondary btn-sm" id="cloudSyncNowBtn" style="display:none;" data-i18n="cloud.syncNow">↻ Sync now</button>
+            <button class="btn btn-secondary btn-sm" id="cloudLocalModeBtn" style="display:none;" data-i18n="cloud.useLocal">Use local-only mode</button>
+          </div>
+          <div class="text-sm text-subtle" data-i18n="cloud.note">
+            Cloud mode stores your NutriTrack data in your own Supabase project (per-user). Local mode keeps data only in this browser's localStorage.
+          </div>
+          <div class="text-xs text-subtle mt-8" data-i18n="cloud.setupHint">
+            Setup: add your Supabase URL and anon key in <code>js/cloud.js</code>.
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <div class="card-title" data-i18n="prof.listTitle">Saved Profiles</div>
@@ -880,10 +906,12 @@
 <div id="toastBox"></div>
 
 <!-- Core -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/utils.js"></script>
 <script src="js/version.js"></script>
 <script src="js/data.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/state.js"></script>
 
 <!-- UI Helpers -->

@@ -37,6 +37,8 @@
     } catch {
       NT.toast(NT.t('toast.saveError'));
     }
+    // Optional cloud sync (no-op unless signed-in cloud mode is active)
+    if (typeof NT.cloudSchedulePush === 'function') NT.cloudSchedulePush('save');
   }
 
   function applyTheme(theme) {

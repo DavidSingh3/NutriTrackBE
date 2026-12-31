@@ -64,6 +64,16 @@
 
   document.getElementById('headerLangSelect').addEventListener('change', (e) => NT.setLanguage(e.target.value));
 
+  // Cloud sync controls (optional)
+  const cloudSignInBtn = document.getElementById('cloudSignInBtn');
+  const cloudSignOutBtn = document.getElementById('cloudSignOutBtn');
+  const cloudSyncNowBtn = document.getElementById('cloudSyncNowBtn');
+  const cloudLocalModeBtn = document.getElementById('cloudLocalModeBtn');
+  if (cloudSignInBtn) cloudSignInBtn.addEventListener('click', () => NT.cloudSignInWithGoogle && NT.cloudSignInWithGoogle());
+  if (cloudSignOutBtn) cloudSignOutBtn.addEventListener('click', () => NT.cloudSignOut && NT.cloudSignOut());
+  if (cloudSyncNowBtn) cloudSyncNowBtn.addEventListener('click', () => NT.cloudSyncNow && NT.cloudSyncNow());
+  if (cloudLocalModeBtn) cloudLocalModeBtn.addEventListener('click', () => NT.cloudUseLocalMode && NT.cloudUseLocalMode());
+
   function renderAll() {
     updateNavLocks();
     NT.renderHeaderProfiles();
@@ -76,11 +86,25 @@
       NT.renderBatches();
       NT.renderCustomFoods();
     }
+    if (NT.cloudRenderStatus) NT.cloudRenderStatus();
     NT.markSortableHeaders();
   }
 
   Object.assign(NT, { updateNavLocks, switchView, renderAll });
 
-  NT.loadState();
-  switchView(NT.hasProfile() ? 'dashboard' : 'profiles');
+  async function bootstrap() {
+    NT.loadState();
+    switchView(NT.hasProfile() ? 'dashboard' : 'profiles');
+    if (NT.cloudInit) {
+      try {
+        await NT.cloudInit();
+        // cloudInit may have loaded remote state; re-render to reflect it
+        NT.renderAll();
+      } catch (e) {
+        console.warn('[NutriTrackBE] Cloud init failed:', e);
+      }
+    }
+  }
+
+  bootstrap();
 })();

@@ -1,0 +1,342 @@
+/* ============================================================
+   CLOUD SYNC (Supabase) — optional, SSO + per-user JSON state
+   Local mode remains the default and continues to work offline.
+   ============================================================ */
+(() => {
+  'use strict';
+
+  const NT = (window.NT = window.NT || {});
+
+  // Fill these in from Supabase Project Settings -> API.
+  // Safe to publish in frontend when RLS is enabled (never use service_role key here).
+  NT.SUPABASE_URL = NT.SUPABASE_URL || '';
+  NT.SUPABASE_ANON_KEY = NT.SUPABASE_ANON_KEY || '';
+
+  const CLOUD_MODE_KEY = 'nutritrack_cloud_mode_v1'; // 'local' | 'cloud'
+  const CLOUD_CACHE_KEY = 'nutritrack_cloud_cache_v1';
+
+  const cloud = {
+    enabled: false,
+    mode: localStorage.getItem(CLOUD_MODE_KEY) === 'cloud' ? 'cloud' : 'local',
+    client: null,
+    user: null,
+    syncing: false,
+    lastSyncedAt: null,
+    lastError: null,
+    _saveTimer: null,
+    _suppressNextPush: false,
+    _initPromise: null,
+  };
+
+  NT.cloud = cloud;
+
+  function configured() {
+    return !!(NT.SUPABASE_URL && NT.SUPABASE_ANON_KEY && window.supabase && typeof window.supabase.createClient === 'function');
+  }
+
+  function setMode(mode) {
+    cloud.mode = mode === 'cloud' ? 'cloud' : 'local';
+    localStorage.setItem(CLOUD_MODE_KEY, cloud.mode);
+  }
+
+  function getClient() {
+    if (cloud.client) return cloud.client;
+    if (!configured()) return null;
+    cloud.client = window.supabase.createClient(NT.SUPABASE_URL, NT.SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      }
+    });
+    return cloud.client;
+  }
+
+  function isCloudActive() {
+    return cloud.mode === 'cloud' && !!cloud.user;
+  }
+
+  function cacheCloudState(state) {
+    try {
+      localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify({
+        userId: cloud.user ? cloud.user.id : null,
+        updatedAt: new Date().toISOString(),
+        state,
+      }));
+    } catch { /* ignore cache failures */ }
+  }
+
+  function readCloudCache(userId) {
+    try {
+      const raw = localStorage.getItem(CLOUD_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.userId !== userId || !parsed.state) return null;
+      return parsed.state;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearCloudCache() {
+    try { localStorage.removeItem(CLOUD_CACHE_KEY); } catch { /* ignore */ }
+  }
+
+  function hasMeaningfulLocalData(state) {
+    if (!state || typeof state !== 'object') return false;
+    const arrays = ['profiles', 'customFoods', 'favorites', 'exercisePresets', 'batches', 'foodLogs', 'exerciseLogs', 'weightLogs'];
+    return arrays.some(k => Array.isArray(state[k]) && state[k].length > 0);
+  }
+
+  function normalizeState(state) {
+    const base = NT.createEmptyState ? NT.createEmptyState() : {};
+    const next = (state && typeof state === 'object') ? { ...base, ...state } : { ...base };
+    if (next.lang !== 'nl' && next.lang !== 'en') next.lang = 'en';
+    ['profiles', 'customFoods', 'favorites', 'exercisePresets', 'batches', 'foodLogs', 'exerciseLogs', 'weightLogs'].forEach(k => {
+      if (!Array.isArray(next[k])) next[k] = [];
+    });
+    if (next.profiles.length && !next.profiles.some(p => p.id === next.activeProfileId)) {
+      next.activeProfileId = next.profiles[0].id;
+    } else if (!next.profiles.length) {
+      next.activeProfileId = null;
+    }
+    return next;
+  }
+
+  function applyRemoteState(state) {
+    NT.state = normalizeState(state);
+    if (NT.applyTheme) NT.applyTheme(NT.state.theme || 'light');
+    if (NT.applyTranslations) NT.applyTranslations();
+    cacheCloudState(NT.state);
+    // Persist as local cache for offline reloads, but do not trigger cloud push loop.
+    cloud._suppressNextPush = true;
+    try { localStorage.setItem(NT.STORAGE_KEY, JSON.stringify(NT.state)); } catch { /* ignore */ }
+  }
+
+  async function fetchRemoteState() {
+    const sb = getClient();
+    if (!sb || !cloud.user) return null;
+    const { data, error } = await sb
+      .from('user_state')
+      .select('state, updated_at')
+      .eq('user_id', cloud.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return data || null;
+  }
+
+  async function pushStateNow(reason) {
+    const sb = getClient();
+    if (!sb || !cloud.user || !NT.state) return false;
+    cloud.syncing = true;
+    cloud.lastError = null;
+    renderSyncStatus();
+    const payload = {
+      user_id: cloud.user.id,
+      state: NT.state,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('user_state').upsert(payload, { onConflict: 'user_id' });
+    cloud.syncing = false;
+    if (error) {
+      cloud.lastError = error.message || String(error);
+      renderSyncStatus();
+      console.warn('[NutriTrackBE] Cloud sync failed:', error);
+      return false;
+    }
+    cloud.lastSyncedAt = payload.updated_at;
+    cacheCloudState(NT.state);
+    renderSyncStatus();
+    return true;
+  }
+
+  function schedulePush(reason) {
+    if (!isCloudActive() || !NT.state) return;
+    if (cloud._suppressNextPush) {
+      cloud._suppressNextPush = false;
+      return;
+    }
+    clearTimeout(cloud._saveTimer);
+    cloud._saveTimer = setTimeout(() => {
+      pushStateNow(reason || 'auto');
+    }, 800);
+  }
+
+  async function refreshFromCloud({ promptOnLocalData = false } = {}) {
+    if (!cloud.user) return;
+    try {
+      const remote = await fetchRemoteState();
+      const remoteState = remote && remote.state && typeof remote.state === 'object' ? remote.state : null;
+      const hasRemote = remoteState && hasMeaningfulLocalData(remoteState);
+
+      if (hasRemote) {
+        applyRemoteState(remoteState);
+        cloud.lastSyncedAt = remote.updated_at || null;
+        cloud.lastError = null;
+        renderSyncStatus();
+        if (NT.renderAll) NT.renderAll();
+        return;
+      }
+
+      // No cloud state yet.
+      const local = NT.state;
+      const hasLocal = hasMeaningfulLocalData(local);
+      if (hasLocal && promptOnLocalData) {
+        const upload = window.confirm('Cloud sync is enabled, but no cloud profile was found. Upload this device\'s local data to your cloud profile now?\n\nPress OK to upload local data. Press Cancel to keep cloud empty for now.');
+        if (upload) {
+          await pushStateNow('initial-upload');
+        }
+      }
+      renderSyncStatus();
+    } catch (err) {
+      cloud.lastError = err && err.message ? err.message : String(err);
+      renderSyncStatus();
+      console.warn('[NutriTrackBE] Cloud load failed:', err);
+      // Fallback to cached cloud copy for this user if available.
+      const cached = readCloudCache(cloud.user.id);
+      if (cached) {
+        applyRemoteState(cached);
+        if (NT.renderAll) NT.renderAll();
+        NT.toast && NT.toast('Loaded cached cloud data (offline).');
+      } else {
+        NT.toast && NT.toast('Cloud sync unavailable. Showing local data.');
+      }
+    }
+  }
+
+  async function handleAuthStateChange(event, session) {
+    const sb = getClient();
+    if (!sb) return;
+    const user = session && session.user ? session.user : null;
+    cloud.user = user;
+
+    // Clean OAuth callback params from URL (hash/query) after Supabase processes them.
+    if (window.location.hash || window.location.search.includes('code=')) {
+      const clean = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, document.title, clean);
+    }
+
+    if (cloud.mode === 'cloud' && user) {
+      await refreshFromCloud({ promptOnLocalData: event === 'SIGNED_IN' });
+      if (event === 'SIGNED_IN' && NT.toast) NT.toast('Signed in. Cloud sync enabled.');
+    }
+    renderSyncStatus();
+  }
+
+  async function init() {
+    if (cloud._initPromise) return cloud._initPromise;
+    cloud._initPromise = (async () => {
+      cloud.enabled = configured();
+      renderSyncStatus();
+      if (!cloud.enabled) return;
+      const sb = getClient();
+      if (!sb) return;
+
+      const { data } = await sb.auth.getSession();
+      cloud.user = data && data.session ? data.session.user : null;
+      renderSyncStatus();
+
+      sb.auth.onAuthStateChange((event, session) => {
+        handleAuthStateChange(event, session);
+      });
+
+      if (cloud.mode === 'cloud' && cloud.user) {
+        await refreshFromCloud({ promptOnLocalData: false });
+      }
+    })();
+    return cloud._initPromise;
+  }
+
+  async function signInWithGoogle() {
+    const sb = getClient();
+    if (!sb) {
+      NT.toast && NT.toast('Cloud sync is not configured (missing Supabase URL/key).');
+      return;
+    }
+    setMode('cloud');
+    renderSyncStatus();
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo }
+    });
+    if (error) {
+      cloud.lastError = error.message || String(error);
+      renderSyncStatus();
+      NT.toast && NT.toast('Google sign-in failed.');
+      console.warn(error);
+    }
+  }
+
+  async function signOut() {
+    const sb = getClient();
+    clearTimeout(cloud._saveTimer);
+    if (sb) {
+      try { await sb.auth.signOut(); } catch (e) { console.warn(e); }
+    }
+    cloud.user = null;
+    cloud.lastSyncedAt = null;
+    cloud.lastError = null;
+    setMode('local');
+    renderSyncStatus();
+    NT.toast && NT.toast('Signed out. This device is back in local-only mode.');
+  }
+
+  async function useLocalMode() {
+    setMode('local');
+    cloud.lastError = null;
+    renderSyncStatus();
+    NT.toast && NT.toast('Local-only mode enabled on this device.');
+  }
+
+  async function syncNow() {
+    if (!cloud.enabled) return NT.toast && NT.toast('Cloud sync is not configured.');
+    if (!cloud.user) return NT.toast && NT.toast('Sign in first to sync.');
+    const ok = await pushStateNow('manual');
+    if (ok) NT.toast && NT.toast('Cloud sync complete.');
+    else NT.toast && NT.toast('Cloud sync failed.');
+  }
+
+  function statusText() {
+    if (!cloud.enabled) return 'Cloud sync not configured';
+    if (cloud.mode !== 'cloud') return 'Local-only mode';
+    if (!cloud.user) return 'Cloud mode (not signed in)';
+    if (cloud.syncing) return 'Syncing…';
+    if (cloud.lastError) return 'Sync error';
+    if (cloud.lastSyncedAt) return `Synced ${new Date(cloud.lastSyncedAt).toLocaleTimeString()}`;
+    return 'Cloud connected';
+  }
+
+  function renderSyncStatus() {
+    const el = document.getElementById('cloudSyncStatus');
+    if (el) {
+      el.textContent = statusText();
+      el.title = cloud.lastError || '';
+      el.dataset.state = (!cloud.enabled) ? 'off' : (cloud.lastError ? 'error' : (isCloudActive() ? 'ok' : 'idle'));
+    }
+    const btnIn = document.getElementById('cloudSignInBtn');
+    const btnOut = document.getElementById('cloudSignOutBtn');
+    const btnLocal = document.getElementById('cloudLocalModeBtn');
+    const btnSync = document.getElementById('cloudSyncNowBtn');
+    if (btnIn) btnIn.style.display = (!cloud.user && cloud.enabled) ? '' : 'none';
+    if (btnOut) btnOut.style.display = cloud.user ? '' : 'none';
+    if (btnLocal) btnLocal.style.display = (cloud.mode === 'cloud') ? '' : 'none';
+    if (btnSync) btnSync.style.display = (cloud.user) ? '' : 'none';
+
+    const meta = document.getElementById('cloudAccountMeta');
+    if (meta) {
+      meta.textContent = cloud.user ? (cloud.user.email || cloud.user.id) : 'Not signed in';
+    }
+  }
+
+  Object.assign(NT, {
+    cloudInit: init,
+    cloudSignInWithGoogle: signInWithGoogle,
+    cloudSignOut: signOut,
+    cloudUseLocalMode: useLocalMode,
+    cloudSyncNow: syncNow,
+    cloudSchedulePush: schedulePush,
+    cloudIsActive: isCloudActive,
+    cloudRenderStatus: renderSyncStatus,
+  });
+})();

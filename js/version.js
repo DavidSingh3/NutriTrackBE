@@ -6,9 +6,17 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.3.1';
+  NT.APP_VERSION = '1.4.0';
 
   NT.CHANGELOG = [
+    {
+      version: '1.4.0',
+      date: '2026-12-31',
+      changes: [
+        'Added optional Supabase cloud sync (Google sign-in) so the same profile data can be used across devices.',
+        'Kept local-only mode as a first-class option (device-local localStorage) with manual mode switching in Profiles & Data.'
+      ]
+    },
     {
       version: '1.3.1',
       date: '2026-12-31',
