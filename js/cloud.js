@@ -58,11 +58,13 @@
     return cloud.mode === 'cloud' && !!cloud.user;
   }
 
-  const VALID_VIEWS = new Set(['dashboard', 'analytics', 'log', 'batches', 'custom', 'database', 'profiles']);
+  const VALID_VIEWS = new Set(['dashboard', 'analytics', 'log', 'foods', 'profiles']);
+  const VIEW_ALIASES = { batches: 'foods', custom: 'foods', database: 'foods' };
 
   function currentView() {
     const fromHash = location.hash.replace(/^#/, '').trim().toLowerCase();
     if (VALID_VIEWS.has(fromHash)) return fromHash;
+    if (VIEW_ALIASES[fromHash]) return VIEW_ALIASES[fromHash];
     const active = document.querySelector('.nav-btn.active, #mobileNav button.active');
     return (active && VALID_VIEWS.has(active.dataset.view)) ? active.dataset.view : 'dashboard';
   }
@@ -75,7 +77,8 @@
     try {
       const v = sessionStorage.getItem(RETURN_VIEW_KEY);
       sessionStorage.removeItem(RETURN_VIEW_KEY);
-      return v && VALID_VIEWS.has(v) ? v : null;
+      if (!v) return null;
+      return VALID_VIEWS.has(v) ? v : (VIEW_ALIASES[v] || null);
     } catch {
       return null;
     }
@@ -310,9 +313,9 @@
       // Clean callback params from URL while preserving/restoring the active view.
       const returnView = consumeReturnView();
       if (hasAuthCallbackParams || returnView) {
-        const view = (location.hash && VALID_VIEWS.has(location.hash.replace(/^#/, '').toLowerCase()))
-          ? location.hash
-          : `#${returnView || currentView()}`;
+        const hashView = location.hash.replace(/^#/, '').trim().toLowerCase();
+        const view = VALID_VIEWS.has(hashView) ? `#${hashView}`
+          : (VIEW_ALIASES[hashView] ? `#${VIEW_ALIASES[hashView]}` : `#${returnView || currentView()}`);
         const clean = window.location.origin + window.location.pathname + view;
         window.history.replaceState({}, document.title, clean);
         if (returnView && NT.switchView) NT.switchView(returnView, { updateHash: false });

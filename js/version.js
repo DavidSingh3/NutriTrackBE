@@ -6,9 +6,21 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.5.1';
+  NT.APP_VERSION = '2.0.0';
 
   NT.CHANGELOG = [
+    {
+      version: '2.0.0',
+      date: '2026-12-31',
+      changes: [
+        'Combined Store & Custom, Belgian Food DB and Batch Meals into one Foods & Meals tab (7 tabs → 5).',
+        'Added one fuzzy search in Daily Log across built-in foods, your foods, batch meals and quick meals — e.g. "banana" finds both Banana and Banana milkshake.',
+        'Replaced the source picker with a single item basket: add any mix of items, edit amounts and units inline, and log them individually or as one named meal.',
+        'Your custom foods now default to 1 serving (using the serving size you saved) with a toggle to grams, so eating a whole Durum or Berehap needs no re-entry.',
+        'Barcode lookup, camera scanning and adding custom foods are now available from both Foods & Meals and Daily Log; scanned products fill in serving size automatically.',
+        'Quick Meals now remember their items and amounts; existing data, backups and cloud sync remain fully compatible.'
+      ]
+    },
     {
       version: '1.5.1',
       date: '2026-12-31',

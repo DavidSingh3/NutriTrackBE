@@ -19,11 +19,12 @@
     });
   }
 
-  const VIEW_NAMES = new Set(['dashboard','analytics','log','batches','custom','database','profiles']);
+  const VIEW_NAMES = new Set(['dashboard','analytics','log','foods','profiles']);
+  const VIEW_ALIASES = { batches: 'foods', custom: 'foods', database: 'foods' };
 
   function normalizeViewName(viewName) {
     const v = String(viewName || '').replace(/^#/, '').trim().toLowerCase();
-    return VIEW_NAMES.has(v) ? v : 'dashboard';
+    return VIEW_NAMES.has(v) ? v : (VIEW_ALIASES[v] || 'dashboard');
   }
 
   function switchView(viewName, opts) {
@@ -80,6 +81,16 @@
       ['food', 'exercise', 'weight'].forEach(k => {
         document.getElementById(`logPanel-${k}`).style.display = k === target ? 'block' : 'none';
       });
+      return;
+    }
+    const foodTab = e.target.closest('.subtab-btn[data-foodtab]');
+    if (foodTab) {
+      document.querySelectorAll('.subtab-btn[data-foodtab]').forEach(b => b.classList.remove('active'));
+      foodTab.classList.add('active');
+      const target = foodTab.dataset.foodtab;
+      ['library', 'batches', 'quick'].forEach(k => {
+        document.getElementById(`foodsPanel-${k}`).style.display = k === target ? 'block' : 'none';
+      });
     }
   });
 
@@ -104,13 +115,11 @@
     updateNavLocks();
     NT.renderHeaderProfiles();
     NT.renderProfiles();
-    NT.renderDatabase();
     if (NT.hasProfile()) {
       NT.renderDashboard();
       NT.renderAnalytics();
       NT.renderDailyLog();
-      NT.renderBatches();
-      NT.renderCustomFoods();
+      NT.renderFoods();
     }
     if (NT.cloudRenderStatus) NT.cloudRenderStatus();
     NT.markSortableHeaders();
@@ -121,8 +130,8 @@
   async function bootstrap() {
     NT.loadState();
     const initialHash = location.hash;
-    const initialView = initialHash && VIEW_NAMES.has(initialHash.replace(/^#/, '').toLowerCase())
-      ? initialHash
+    const initialView = initialHash && initialHash !== '#'
+      ? normalizeViewName(initialHash)
       : (NT.hasProfile() ? 'dashboard' : 'profiles');
     switchView(initialView, { replaceHash: true });
     if (NT.cloudInit) {

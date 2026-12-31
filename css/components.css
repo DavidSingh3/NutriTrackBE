@@ -111,6 +111,7 @@
 .btn-secondary:hover { background: var(--bg-surface-3); }
 .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239,68,68,0.25); }
 .btn-danger:hover { background: var(--danger); color: #fff; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Pills & Badges */
 .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -314,6 +315,82 @@ tbody tr:hover { background: rgba(13,148,136,0.04); }
   color: var(--text-main);
   font-weight: 700;
   word-break: break-word;
+}
+
+/* Unified Food Search & Item Basket */
+.food-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  background: var(--bg-surface-2);
+}
+.result-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  padding: 6px 8px 2px;
+}
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+}
+.result-row:hover, .result-row.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.result-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.result-meta { font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.badge-kind { background: var(--accent-soft); color: var(--accent); font-size: 11px; padding: 2px 7px; }
+
+.basket-list { display: flex; flex-direction: column; gap: 8px; }
+.basket-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+}
+.basket-info { flex: 1; min-width: 180px; }
+.basket-controls { display: flex; align-items: center; gap: 6px; }
+.qty-input { width: 88px; padding: 7px 9px; }
+.unit-select { width: 130px; padding: 7px 9px; }
+.food-preview {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+@media (max-width: 560px) {
+  .basket-row { align-items: stretch; }
+  .basket-controls { width: 100%; }
+  .qty-input { width: 90px; }
+  .unit-select { flex: 1; }
 }
 
 /* Cloud sync */

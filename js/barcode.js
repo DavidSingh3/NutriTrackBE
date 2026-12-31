@@ -1,5 +1,6 @@
 /* ============================================================
-   VIEW: STORE & CUSTOM FOODS + BARCODE LOOKUP & CAMERA SCANNER
+   BARCODE LOOKUP (Open Food Facts) + CAMERA / PHOTO SCANNER
+   Shared by Foods & Meals and Daily Log.
    ============================================================ */
 (() => {
   'use strict';
@@ -18,101 +19,78 @@
     'https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js'
   ];
 
-  document.getElementById('saveCustomFoodBtn').addEventListener('click', () => {
-    const name = document.getElementById('custName').value.trim();
-    if (!name) return NT.toast(NT.t('toast.enterName'));
-    NT.state.customFoods.push({
-      id: NT.uid('cust'), name,
-      brand: document.getElementById('custBrand').value.trim(),
-      servingSize: parseFloat(document.getElementById('custServing').value) || 100,
-      kcalPer100: parseFloat(document.getElementById('custKcal').value) || 0,
-      pPer100: parseFloat(document.getElementById('custP').value) || 0,
-      cPer100: parseFloat(document.getElementById('custC').value) || 0,
-      fPer100: parseFloat(document.getElementById('custF').value) || 0
-    });
-    ['custName', 'custBrand', 'custKcal', 'custP', 'custC', 'custF'].forEach(id => {
-      document.getElementById(id).value = '';
-    });
-    NT.saveState();
-    NT.renderAll();
-    NT.toast(NT.t('toast.custSaved'));
-  });
+  function parseServing(pr) {
+    const size = String(pr.serving_size || '');
+    const unit = String(pr.serving_size_unit || '').toLowerCase();
+    const qty = Number(pr.serving_quantity);
+    let grams = 100;
+    let label = '';
 
-  function renderCustomFoods() {
-    document.getElementById('customFoodsBody').innerHTML = NT.state.customFoods.map(c => `
-      <tr>
-        <td class="fw-600">${NT.escapeHtml(c.name)}</td>
-        <td>${NT.escapeHtml(c.brand || '—')}</td>
-        <td>${c.servingSize} g</td>
-        <td>${c.kcalPer100}</td><td>${c.pPer100}</td><td>${c.cPer100}</td><td>${c.fPer100}</td>
-        <td>
-          <button class="btn btn-secondary btn-sm" data-editcust="${c.id}">${NT.escapeHtml(NT.t('btn.edit'))}</button>
-          <button class="btn btn-danger btn-sm" data-delcust="${c.id}">✕</button>
-        </td>
-      </tr>
-    `).join('');
+    if (qty > 0 && ['g', 'gr', 'gram', 'grams', 'ml', 'cl', 'kg', 'l'].includes(unit)) {
+      if (unit === 'cl') grams = qty * 10;
+      else if (unit === 'kg') grams = qty * 1000;
+      else if (unit === 'l') grams = qty * 1000;
+      else grams = qty;
+    } else if (size) {
+      const m = size.match(/(\d+(?:[.,]\d+)?)\s*(kg|cl|ml|grams?|gr|g|l)\b/i);
+      if (m) {
+        const n = parseFloat(m[1].replace(',', '.'));
+        const u = m[2].toLowerCase();
+        if (u === 'kg' || u === 'l') grams = n * 1000;
+        else if (u === 'cl') grams = n * 10;
+        else grams = n;
+        const prefix = size.slice(0, m.index).replace(/^[\d\s\-–x×]+/, '').replace(/[(\[]+\s*$/, '').trim();
+        const word = prefix.split(/[\s()[\],–-]+/).filter(Boolean).pop() || '';
+        if (/^[a-zA-Z]{2,20}$/.test(word) && !['of', 'per', 'sachet', 'pack', 'the', 'el'].includes(word.toLowerCase())) {
+          label = word.toLowerCase();
+        }
+      }
+    }
+    return { grams: Math.round((grams || 100) * 10) / 10, label };
   }
-
-  document.getElementById('customFoodsBody').addEventListener('click', (e) => {
-    const { t, escapeHtml, saveState, renderAll, openEditModal } = NT;
-    const del = e.target.closest('[data-delcust]');
-    if (del) {
-      NT.state.customFoods = NT.state.customFoods.filter(x => x.id !== del.dataset.delcust);
-      saveState(); renderAll(); return;
-    }
-    const ed = e.target.closest('[data-editcust]');
-    if (ed) {
-      const c = NT.state.customFoods.find(x => x.id === ed.dataset.editcust);
-      if (!c) return;
-      openEditModal(t('edit.custTitle'), `
-        <div class="form-grid">
-          <div class="field"><label>${escapeHtml(t('col.name'))}</label><input type="text" id="ed_name" class="input" value="${escapeHtml(c.name)}"></div>
-          <div class="field"><label>${escapeHtml(t('cust.brand'))}</label><input type="text" id="ed_brand" class="input" value="${escapeHtml(c.brand || '')}"></div>
-          <div class="field"><label>${escapeHtml(t('cust.serving'))}</label><input type="number" id="ed_serv" class="input" value="${c.servingSize}"></div>
-          <div class="field"><label>${escapeHtml(t('cust.kcal100'))}</label><input type="number" step="0.1" id="ed_kcal" class="input" value="${c.kcalPer100}"></div>
-          <div class="field"><label>${escapeHtml(t('cust.p100'))}</label><input type="number" step="0.1" id="ed_p" class="input" value="${c.pPer100}"></div>
-          <div class="field"><label>${escapeHtml(t('cust.c100'))}</label><input type="number" step="0.1" id="ed_c" class="input" value="${c.cPer100}"></div>
-          <div class="field"><label>${escapeHtml(t('cust.f100'))}</label><input type="number" step="0.1" id="ed_f" class="input" value="${c.fPer100}"></div>
-        </div>
-      `, () => {
-        c.name = document.getElementById('ed_name').value;
-        c.brand = document.getElementById('ed_brand').value;
-        c.servingSize = Number(document.getElementById('ed_serv').value) || 100;
-        c.kcalPer100 = Number(document.getElementById('ed_kcal').value) || 0;
-        c.pPer100 = Number(document.getElementById('ed_p').value) || 0;
-        c.cPer100 = Number(document.getElementById('ed_c').value) || 0;
-        c.fPer100 = Number(document.getElementById('ed_f').value) || 0;
-      });
-    }
-  });
 
   async function lookupBarcode(rawCode) {
     const clean = String(rawCode || '').replace(/\D/g, '');
     const status = document.getElementById('barcodeStatus');
-    if (!clean) { status.textContent = NT.t('cust.enterCode'); return; }
-    document.getElementById('custBarcode').value = clean;
-    status.textContent = NT.t('cust.lookingUp', { code: clean });
+    if (!clean) {
+      if (status) status.textContent = NT.t('cust.enterCode');
+      return;
+    }
+    const barcodeInput = document.getElementById('custBarcode');
+    if (barcodeInput) barcodeInput.value = clean;
+    if (status) status.textContent = NT.t('cust.lookingUp', { code: clean });
     try {
       const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json`);
       const data = await res.json();
-      if (!data || data.status !== 1 || !data.product) { status.textContent = NT.t('cust.notFound'); return; }
-      const pr = data.product, nut = pr.nutriments || {};
-      document.getElementById('custName').value = pr.product_name || '';
-      document.getElementById('custBrand').value = pr.brands || '';
-      document.getElementById('custKcal').value = NT.round1(nut['energy-kcal_100g'] || (nut['energy_100g'] ? nut['energy_100g'] / 4.184 : 0));
-      document.getElementById('custP').value = NT.round1(nut.proteins_100g || 0);
-      document.getElementById('custC').value = NT.round1(nut.carbohydrates_100g || 0);
-      document.getElementById('custF').value = NT.round1(nut.fat_100g || 0);
-      status.textContent = NT.t('cust.found', { name: pr.product_name || clean });
+      if (!data || data.status !== 1 || !data.product) {
+        if (status) status.textContent = NT.t('cust.notFound');
+        return;
+      }
+      const pr = data.product;
+      const nut = pr.nutriments || {};
+      const serving = parseServing(pr);
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      setVal('custName', pr.product_name || '');
+      setVal('custBrand', pr.brands || '');
+      setVal('custServing', serving.grams);
+      setVal('custServingLabel', serving.label);
+      setVal('custKcal', NT.round1(nut['energy-kcal_100g'] || (nut['energy_100g'] ? nut['energy_100g'] / 4.184 : 0)));
+      setVal('custP', NT.round1(nut.proteins_100g || 0));
+      setVal('custC', NT.round1(nut.carbohydrates_100g || 0));
+      setVal('custF', NT.round1(nut.fat_100g || 0));
+      if (status) status.textContent = NT.t('cust.found', { name: pr.product_name || clean });
+      if (NT.updateServingPreview) NT.updateServingPreview();
+      if (NT.openAddFoodModal && !document.getElementById('addFoodModal').classList.contains('open')) {
+        NT.openAddFoodModal();
+      }
       NT.toast(NT.t('toast.loadedCode', { name: pr.product_name || clean }));
     } catch {
-      status.textContent = NT.t('cust.lookupFailed');
+      if (status) status.textContent = NT.t('cust.lookupFailed');
     }
   }
-  document.getElementById('lookupBarcodeBtn').addEventListener('click', () => lookupBarcode(document.getElementById('custBarcode').value));
-  document.getElementById('custBarcode').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); lookupBarcode(e.target.value); }
-  });
 
   function stopScanner() {
     scannerActive = false;
@@ -123,10 +101,6 @@
     if (video) video.srcObject = null;
     NT.closeModal('scannerModal');
   }
-  document.getElementById('closeScannerBtn').addEventListener('click', stopScanner);
-  document.getElementById('scannerModal').addEventListener('click', (e) => {
-    if (e.target.id === 'scannerModal') stopScanner();
-  });
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -204,7 +178,6 @@
       const res = reader.decode(bitmap);
       return res ? res.getText() : null;
     } catch {
-      // Retry with inverted luminance for light-on-dark barcodes
       try {
         const inv = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src.invert()));
         const res = reader.decode(inv);
@@ -241,7 +214,6 @@
     const vh = video.videoHeight;
     if (!vw || !vh) return [];
 
-    // Crop matching the green reticle (left/right 12%, top/bottom 30%) with slight margin
     const sx = Math.floor(vw * 0.08);
     const sy = Math.floor(vh * 0.25);
     const sw = Math.max(1, Math.floor(vw * 0.84));
@@ -304,7 +276,7 @@
     }, 220);
   }
 
-  document.getElementById('scanBarcodeBtn').addEventListener('click', async () => {
+  async function openScanner() {
     stopScanner();
     NT.openModal('scannerModal');
     const video = document.getElementById('scannerVideo');
@@ -319,7 +291,6 @@
       return;
     }
 
-    // Preload decoder while camera starts
     getNativeDetector().then(det => { if (!det) loadZxing().catch(() => {}); });
 
     try {
@@ -343,7 +314,17 @@
     } catch (err) {
       status.textContent = `${NT.t('scan.unavailable')}${formatDecoderError(err)}`;
     }
+  }
+
+  document.getElementById('lookupBarcodeBtn').addEventListener('click', () => lookupBarcode(document.getElementById('custBarcode').value));
+  document.getElementById('custBarcode').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); lookupBarcode(e.target.value); }
   });
+  document.getElementById('closeScannerBtn').addEventListener('click', stopScanner);
+  document.getElementById('scannerModal').addEventListener('click', (e) => {
+    if (e.target.id === 'scannerModal') stopScanner();
+  });
+  document.getElementById('scanBarcodeBtn').addEventListener('click', openScanner);
 
   document.getElementById('snapScanBtn').addEventListener('click', async () => {
     const video = document.getElementById('scannerVideo');
@@ -387,5 +368,5 @@
     }
   });
 
-  Object.assign(NT, { renderCustomFoods });
+  Object.assign(NT, { lookupBarcode, openBarcodeScanner: openScanner, stopBarcodeScanner: stopScanner });
 })();

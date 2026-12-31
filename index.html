@@ -28,9 +28,7 @@
       <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">📊</span> <span data-i18n="nav.dashboard">Dashboard</span></button>
       <button class="nav-btn" data-view="analytics"><span class="nav-icon">📈</span> <span data-i18n="nav.analytics">Analytics</span></button>
       <button class="nav-btn" data-view="log"><span class="nav-icon">📝</span> <span data-i18n="nav.log">Daily Log</span></button>
-      <button class="nav-btn" data-view="batches"><span class="nav-icon">🍲</span> <span data-i18n="nav.batches">Batch Meals</span></button>
-      <button class="nav-btn" data-view="custom"><span class="nav-icon">🛒</span> <span data-i18n="nav.custom">Store &amp; Custom</span></button>
-      <button class="nav-btn" data-view="database"><span class="nav-icon">🇧🇪</span> <span data-i18n="nav.database">Belgian Food DB</span></button>
+      <button class="nav-btn" data-view="foods"><span class="nav-icon">🍱</span> <span data-i18n="nav.foods">Foods &amp; Meals</span></button>
       <button class="nav-btn" data-view="profiles"><span class="nav-icon">👤</span> <span data-i18n="nav.profiles">Profiles &amp; Data</span></button>
     </nav>
     <div class="sidebar-footer">
@@ -262,100 +260,51 @@
         <!-- Food Sub-panel -->
         <div id="logPanel-food">
           <div class="card mb-16">
-            <div class="card-title mb-8" data-i18n="log.favoritesTitle">⭐ Quick Meals / Favorites</div>
+            <div class="card-header">
+              <div class="card-title" data-i18n="log.favoritesTitle">⭐ Quick Meals</div>
+              <span class="text-sm text-subtle" data-i18n="food.favoritesHint">Tap to add to your items</span>
+            </div>
             <div class="pill-row" id="favoritesBar"></div>
           </div>
 
           <div class="card mb-16">
             <div class="card-header">
-              <div class="card-title" data-i18n="log.logFoodTitle">Log Food / Meal</div>
-              <select id="foodSourceSelect" class="select" style="width:auto;">
-                <option value="batch" data-i18n="log.srcBatch">Batch Meal Instance</option>
-                <option value="custom" data-i18n="log.srcCustom">Store-Bought / Custom Food</option>
-                <option value="db" data-i18n="log.srcDb">Belgian Food DB</option>
-                <option value="combo" data-i18n="log.srcCombo">Quick Multi-Ingredient Meal</option>
-              </select>
-            </div>
-
-            <div id="srcPanel-batch" class="form-grid items-center">
-              <div class="field">
-                <label data-i18n="batch.colName">Batch Meal</label>
-                <select id="logBatchSelect" class="select"></select>
+              <div>
+                <div class="card-title" data-i18n="food.searchTitle">🔍 Find Foods &amp; Meals</div>
+                <div class="card-subtitle" data-i18n="food.searchSub">One search across built-in foods, your foods, batches and quick meals</div>
               </div>
-              <div class="field">
-                <label data-i18n="log.portionsLabel">Portions (decimals OK)</label>
-                <input type="number" step="0.25" min="0.1" value="1" id="logBatchPortions" class="input">
-              </div>
-              <div class="field">
-                <label>&nbsp;</label>
-                <button class="btn btn-primary" id="logBatchBtn" data-i18n="log.addBatchBtn">＋ Log Batch</button>
+              <div class="flex gap-8 flex-wrap">
+                <button class="btn btn-secondary btn-sm" id="logScanBarcodeBtn" data-i18n="food.scanBarcode">📷 Scan barcode</button>
+                <button class="btn btn-secondary btn-sm" id="logAddFoodBtn" data-i18n="food.addNew">＋ New food</button>
               </div>
             </div>
+            <input type="text" id="foodSearch" class="input mb-12" autocomplete="off" data-i18n-placeholder="food.searchPh">
+            <div id="foodSearchResults" class="food-results"></div>
+          </div>
 
-            <div id="srcPanel-custom" style="display:none;" class="form-grid">
-              <div class="field">
-                <label data-i18n="nav.custom">Custom Food</label>
-                <select id="logCustomSelect" class="select"></select>
+          <div class="card mb-16">
+            <div class="card-header">
+              <div>
+                <div class="card-title" data-i18n="food.basketTitle">🧺 Your Items</div>
+                <div class="card-subtitle" data-i18n="food.basketSub">Add as many items as you like, then log them together</div>
               </div>
-              <div class="field">
-                <label data-i18n="log.gramsLabel">Grams (g)</label>
-                <input type="number" min="1" value="100" id="logCustomGrams" class="input">
-              </div>
-              <div class="field">
-                <label>&nbsp;</label>
-                <button class="btn btn-primary" id="logCustomBtn" data-i18n="log.addCustomBtn">＋ Log Custom</button>
+              <div class="flex items-center gap-8">
+                <div class="text-sm fw-700 text-accent" id="basketTotalLabel"></div>
+                <button class="btn btn-secondary btn-sm" id="clearBasketBtn" data-i18n="food.clearBasket">Clear</button>
               </div>
             </div>
-
-            <div id="srcPanel-db" style="display:none;" class="form-grid">
-              <div class="field">
-                <label data-i18n="log.searchDbLabel">Search Belgian DB</label>
-                <input type="text" id="logDbSearch" class="input" data-i18n-placeholder="log.searchDbPh">
-              </div>
-              <div class="field">
-                <label data-i18n="db.colItem">Food Item</label>
-                <select id="logDbSelect" class="select"></select>
-              </div>
-              <div class="field">
-                <label data-i18n="log.gramsLabel">Grams (g)</label>
-                <input type="number" min="1" value="100" id="logDbGrams" class="input">
-              </div>
-              <div class="field">
-                <label>&nbsp;</label>
-                <button class="btn btn-primary" id="logDbBtn" data-i18n="log.addFoodBtn">＋ Log Food</button>
-              </div>
+            <div id="basketList" class="basket-list"></div>
+            <div id="basketGroupRow" class="flex flex-wrap gap-12 items-center mt-12" style="display:none;">
+              <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
+                <input type="checkbox" id="basketGroupChk"> <span data-i18n="food.groupChk">Group as one meal</span>
+              </label>
+              <input type="text" id="basketMealName" class="input" style="max-width:280px;" data-i18n-placeholder="food.mealNamePh">
             </div>
-
-            <div id="srcPanel-combo" style="display:none;">
-              <div class="form-grid mb-12">
-                <div class="field">
-                  <label data-i18n="log.mealNameLabel">Meal Name</label>
-                  <input type="text" id="comboName" class="input" data-i18n-placeholder="log.mealNamePh">
-                </div>
-                <div class="field">
-                  <label data-i18n="log.searchIngLabel">Search Ingredient</label>
-                  <input type="text" id="comboIngSearch" class="input" data-i18n-placeholder="filterPh">
-                </div>
-                <div class="field">
-                  <label data-i18n="log.ingLabel">Ingredient</label>
-                  <select id="comboIngSelect" class="select"></select>
-                </div>
-                <div class="field">
-                  <label data-i18n="log.gramsLabel">Grams (g)</label>
-                  <input type="number" min="1" value="100" id="comboIngGrams" class="input">
-                </div>
-                <div class="field">
-                  <label>&nbsp;</label>
-                  <button class="btn btn-secondary" id="comboAddIngBtn" data-i18n="log.addIngBtn">＋ Add Ingredient</button>
-                </div>
-              </div>
-              <div id="comboIngList" class="mb-12 text-sm"></div>
-              <div class="flex items-center justify-between flex-wrap gap-12">
-                <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
-                  <input type="checkbox" id="comboSaveFav"> <span data-i18n="log.saveFavChk">Save as Favorite (one-click bar)</span>
-                </label>
-                <button class="btn btn-primary" id="logComboBtn" data-i18n="log.addComboBtn">＋ Log Multi-Ingredient Meal</button>
-              </div>
+            <div class="flex items-center justify-between flex-wrap gap-12 mt-12">
+              <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
+                <input type="checkbox" id="basketSaveFav"> <span data-i18n="food.saveFavChk">Save as Quick Meal</span>
+              </label>
+              <button class="btn btn-primary" id="logBasketBtn" data-i18n="food.logItemsBtn">＋ Log Items</button>
             </div>
           </div>
 
@@ -369,7 +318,6 @@
                 <thead>
                   <tr>
                     <th data-i18n="col.item">Item</th>
-                    <th data-i18n="col.source">Source</th>
                     <th data-i18n="col.kcal">kcal</th>
                     <th data-i18n="col.protein">Protein (g)</th>
                     <th data-i18n="col.carbs">Carbs (g)</th>
@@ -484,154 +432,142 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW: BATCH MEALS ==================== -->
-      <section class="view-section" id="view-batches">
-        <div class="card mb-16">
-          <div class="card-title mb-12" data-i18n="batch.createTitle">Create Batch Meal Instance</div>
-          <div class="form-grid mb-12">
-            <div class="field">
-              <label data-i18n="batch.mealName">Meal Name</label>
-              <input type="text" id="batchName" class="input" data-i18n-placeholder="batch.mealNamePh">
-            </div>
-            <div class="field">
-              <label data-i18n="batch.totalPortions">Total Portions</label>
-              <input type="number" step="0.5" min="1" value="6" id="batchPortions" class="input">
-            </div>
-            <div class="field">
-              <label data-i18n="batch.portionLabel">Portion Label</label>
-              <input type="text" id="batchLabel" class="input" value="plate">
-            </div>
-          </div>
-          <div class="form-grid mb-12">
-            <div class="field">
-              <label data-i18n="batch.searchIng">Search Ingredient (DB / Custom)</label>
-              <input type="text" id="batchIngSearch" class="input" data-i18n-placeholder="filterPh">
-            </div>
-            <div class="field">
-              <label data-i18n="log.ingLabel">Ingredient</label>
-              <select id="batchIngSelect" class="select"></select>
-            </div>
-            <div class="field">
-              <label data-i18n="log.gramsLabel">Grams (g)</label>
-              <input type="number" min="1" value="100" id="batchIngGrams" class="input">
-            </div>
-            <div class="field">
-              <label>&nbsp;</label>
-              <button class="btn btn-secondary" id="batchAddIngBtn" data-i18n="log.addIngBtn">＋ Add Ingredient</button>
-            </div>
-          </div>
-          <div id="batchDraftIngList" class="mb-12"></div>
-          <button class="btn btn-primary" id="saveBatchBtn" data-i18n="batch.saveBtn">💾 Save Batch Meal</button>
+      <!-- ==================== VIEW: FOODS & MEALS ==================== -->
+      <section class="view-section" id="view-foods">
+        <div class="subtabs">
+          <button class="subtab-btn active" data-foodtab="library">📚 <span data-i18n="food.tabLibrary">Food Library</span></button>
+          <button class="subtab-btn" data-foodtab="batches">🍲 <span data-i18n="food.tabBatches">Batch Meals</span></button>
+          <button class="subtab-btn" data-foodtab="quick">⭐ <span data-i18n="food.tabQuick">Quick Meals</span></button>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title" data-i18n="batch.listTitle">Your Batch Meals</div>
-            <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
-              <input type="checkbox" id="showArchivedBatches"> <span data-i18n="batch.showArchived">Show archived</span>
-            </label>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="col.name">Name</th>
-                  <th data-i18n="batch.remaining">Remaining</th>
-                  <th data-i18n="batch.kcalPer">kcal / portion</th>
-                  <th data-i18n="batch.pcf">P / C / F (g)</th>
-                  <th data-no-sort="true" data-i18n="col.actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="batchesTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW: STORE & CUSTOM ==================== -->
-      <section class="view-section" id="view-custom">
-        <div class="card mb-16">
-          <div class="card-title mb-8" data-i18n="cust.barcodeTitle">📦 Open Food Facts Barcode Lookup</div>
-          <div class="flex flex-wrap gap-8 items-center">
-            <input type="text" id="custBarcode" class="input" style="max-width:260px;" data-i18n-placeholder="cust.barcodePh">
-            <button class="btn btn-primary" id="lookupBarcodeBtn" data-i18n="cust.lookupBtn">🔍 Lookup Barcode</button>
-            <button class="btn btn-secondary" id="scanBarcodeBtn" data-i18n="cust.scanBtn">📷 Scan with Camera</button>
-            <span class="text-sm text-subtle" id="barcodeStatus"></span>
+        <!-- Food Library -->
+        <div id="foodsPanel-library">
+          <div class="card mb-16">
+            <div class="card-header">
+              <div class="flex flex-wrap gap-8 items-center">
+                <input type="text" id="libSearch" class="input" style="width:240px;" data-i18n-placeholder="db.searchPh">
+                <select id="libSourceFilter" class="select" style="width:auto;">
+                  <option value="all" data-i18n="food.allSources">All foods</option>
+                  <option value="db" data-i18n="food.builtIn">Built-in</option>
+                  <option value="custom" data-i18n="food.myFoods">My foods</option>
+                </select>
+                <select id="libCatFilter" class="select" style="width:auto;">
+                  <option value="" data-i18n="db.allCats">All Categories</option>
+                </select>
+              </div>
+              <div class="flex gap-8 flex-wrap">
+                <button class="btn btn-secondary btn-sm" id="libScanBtn" data-i18n="food.scanBarcode">📷 Scan barcode</button>
+                <button class="btn btn-primary btn-sm" id="addFoodBtn" data-i18n="food.addFoodBtn">＋ Add food</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="db.colItem">Food Item</th>
+                    <th data-i18n="food.typeCol">Type</th>
+                    <th data-i18n="food.servingCol">1 serving</th>
+                    <th data-i18n="cust.kcal100">kcal / 100 g</th>
+                    <th data-i18n="food.kcalPerServing">kcal / 1 serving</th>
+                    <th data-i18n="col.pShort">P (g)</th>
+                    <th data-i18n="col.cShort">C (g)</th>
+                    <th data-i18n="col.fShort">F (g)</th>
+                    <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="libraryBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <div class="card mb-16">
-          <div class="card-title mb-12" data-i18n="cust.addTitle">Add Store-Bought / Custom Food</div>
-          <div class="form-grid mb-12">
-            <div class="field"><label data-i18n="col.name">Name</label><input type="text" id="custName" class="input" data-i18n-placeholder="cust.namePh"></div>
-            <div class="field"><label data-i18n="cust.brand">Brand</label><input type="text" id="custBrand" class="input" data-i18n-placeholder="cust.brandPh"></div>
-            <div class="field"><label data-i18n="cust.serving">Serving Size (g)</label><input type="number" min="1" value="100" id="custServing" class="input"></div>
-            <div class="field"><label data-i18n="cust.kcal100">kcal / 100 g</label><input type="number" step="0.1" id="custKcal" class="input" placeholder="0"></div>
-            <div class="field"><label data-i18n="cust.p100">Protein (g / 100 g)</label><input type="number" step="0.1" id="custP" class="input" placeholder="0"></div>
-            <div class="field"><label data-i18n="cust.c100">Carbs (g / 100 g)</label><input type="number" step="0.1" id="custC" class="input" placeholder="0"></div>
-            <div class="field"><label data-i18n="cust.f100">Fat (g / 100 g)</label><input type="number" step="0.1" id="custF" class="input" placeholder="0"></div>
+        <!-- Batch Meals -->
+        <div id="foodsPanel-batches" style="display:none;">
+          <div class="card mb-16">
+            <div class="card-title mb-12" data-i18n="batch.createTitle">Create Batch Meal Instance</div>
+            <div class="form-grid mb-12">
+              <div class="field">
+                <label data-i18n="batch.mealName">Meal Name</label>
+                <input type="text" id="batchName" class="input" data-i18n-placeholder="batch.mealNamePh">
+              </div>
+              <div class="field">
+                <label data-i18n="batch.totalPortions">Total Portions</label>
+                <input type="number" step="0.5" min="1" value="6" id="batchPortions" class="input">
+              </div>
+              <div class="field">
+                <label data-i18n="batch.portionLabel">Portion Label</label>
+                <input type="text" id="batchLabel" class="input" value="plate">
+              </div>
+            </div>
+            <div class="field mb-8">
+              <label data-i18n="food.searchTitle">🔍 Find Foods &amp; Meals</label>
+              <input type="text" id="batchIngSearch" class="input" autocomplete="off" data-i18n-placeholder="food.searchPh">
+            </div>
+            <div id="batchIngResults" class="food-results mb-12"></div>
+            <div class="form-grid items-center mb-12" style="grid-template-columns:minmax(120px,180px) minmax(100px,150px) auto;">
+              <div class="field">
+                <label data-i18n="food.quantity">Amount</label>
+                <input type="number" step="0.25" min="0.1" value="1" id="batchIngQty" class="input">
+              </div>
+              <div class="field">
+                <label data-i18n="food.unitCol">Unit</label>
+                <select id="batchIngUnit" class="select"></select>
+              </div>
+              <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn btn-secondary" id="batchAddIngBtn" data-i18n="food.addItemBtn">＋ Add item</button>
+              </div>
+            </div>
+            <div id="batchDraftIngList" class="mb-12"></div>
+            <button class="btn btn-primary" id="saveBatchBtn" data-i18n="batch.saveBtn">💾 Save Batch Meal</button>
           </div>
-          <button class="btn btn-primary" id="saveCustomFoodBtn" data-i18n="cust.saveBtn">💾 Save Custom Food</button>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="batch.listTitle">Your Batch Meals</div>
+              <label class="flex items-center gap-8 text-sm fw-600" style="cursor:pointer;">
+                <input type="checkbox" id="showArchivedBatches"> <span data-i18n="batch.showArchived">Show archived</span>
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col.name">Name</th>
+                    <th data-i18n="batch.remaining">Remaining</th>
+                    <th data-i18n="batch.kcalPer">kcal / portion</th>
+                    <th data-i18n="batch.pcf">P / C / F (g)</th>
+                    <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="batchesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
-        <div class="card">
-          <div class="card-title mb-12" data-i18n="cust.savedTitle">Saved Custom Foods</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="col.name">Name</th>
-                  <th data-i18n="cust.brand">Brand</th>
-                  <th data-i18n="cust.servingCol">Serving (g)</th>
-                  <th data-i18n="cust.kcal100">kcal / 100 g</th>
-                  <th data-i18n="col.pShort">P (g)</th>
-                  <th data-i18n="col.cShort">C (g)</th>
-                  <th data-i18n="col.fShort">F (g)</th>
-                  <th data-no-sort="true" data-i18n="col.actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="customFoodsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW: BELGIAN FOOD DB ==================== -->
-      <section class="view-section" id="view-database">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title" data-i18n="db.title">Belgian Food Database (per 100 g)</div>
-              <div class="card-subtitle" data-i18n="db.subtitle">Click any column header to sort</div>
+        <!-- Quick Meals -->
+        <div id="foodsPanel-quick" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" data-i18n="food.tabQuick">⭐ Quick Meals</div>
+                <div class="card-subtitle" data-i18n="food.quickMealsSub">Saved from your Daily Log items for one-tap logging</div>
+              </div>
             </div>
-            <div class="flex gap-8 flex-wrap">
-              <input type="text" id="dbSearchInput" class="input" style="width:240px;" data-i18n-placeholder="db.searchPh">
-              <select id="dbCatFilter" class="select" style="width:180px;">
-                <option value="" data-i18n="db.allCats">All Categories</option>
-                <option value="Meat & Fish" data-i18n="db.catMeat">Meat &amp; Fish</option>
-                <option value="Dairy & Eggs" data-i18n="db.catDairy">Dairy &amp; Eggs</option>
-                <option value="Vegetables" data-i18n="db.catVeg">Vegetables</option>
-                <option value="Fruit" data-i18n="db.catFruit">Fruit</option>
-                <option value="Grains & Bread" data-i18n="db.catGrains">Grains &amp; Bread</option>
-                <option value="Pantry & Oils" data-i18n="db.catPantry">Pantry &amp; Oils</option>
-                <option value="Drinks" data-i18n="db.catDrinks">Drinks</option>
-              </select>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col.name">Name</th>
+                    <th data-i18n="food.itemsCol">Items</th>
+                    <th data-i18n="col.kcal">kcal</th>
+                    <th data-no-sort="true" data-i18n="col.actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="quickMealsBody"></tbody>
+              </table>
             </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="db.colItem">Food Item</th>
-                  <th data-i18n="db.colCat">Category</th>
-                  <th data-i18n="col.kcal">kcal</th>
-                  <th data-i18n="col.protein">Protein (g)</th>
-                  <th data-i18n="col.carbs">Carbs (g)</th>
-                  <th data-i18n="col.fat">Fat (g)</th>
-                </tr>
-              </thead>
-              <tbody id="dbTableBody"></tbody>
-            </table>
           </div>
         </div>
       </section>
@@ -727,9 +663,7 @@
   <button class="active" data-view="dashboard"><span class="m-icon">📊</span><span data-i18n="mnav.home">Home</span></button>
   <button data-view="analytics"><span class="m-icon">📈</span><span data-i18n="mnav.charts">Charts</span></button>
   <button data-view="log"><span class="m-icon">📝</span><span data-i18n="mnav.log">Log</span></button>
-  <button data-view="batches"><span class="m-icon">🍲</span><span data-i18n="mnav.batch">Batch</span></button>
-  <button data-view="custom"><span class="m-icon">🛒</span><span data-i18n="mnav.store">Store</span></button>
-  <button data-view="database"><span class="m-icon">🇧🇪</span><span data-i18n="mnav.db">DB</span></button>
+  <button data-view="foods"><span class="m-icon">🍱</span><span data-i18n="mnav.foods">Foods</span></button>
   <button data-view="profiles"><span class="m-icon">👤</span><span data-i18n="mnav.profile">Profile</span></button>
 </nav>
 
@@ -873,6 +807,50 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="addFoodModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" data-i18n="food.addFoodTitle">＋ Add Food</h3>
+        <div class="text-sm text-subtle" data-i18n="food.addFoodSub">Enter nutrition per 100 g, then set what counts as "1"</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" data-close="addFoodModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field mb-12">
+        <label data-i18n="cust.barcodeTitle">📦 Open Food Facts Barcode Lookup</label>
+        <div class="flex flex-wrap gap-8 items-center">
+          <input type="text" id="custBarcode" class="input" style="max-width:240px;" data-i18n-placeholder="cust.barcodePh">
+          <button class="btn btn-primary btn-sm" id="lookupBarcodeBtn" data-i18n="cust.lookupBtn">🔍 Lookup Barcode</button>
+          <button class="btn btn-secondary btn-sm" id="scanBarcodeBtn" data-i18n="cust.scanBtn">📷 Scan with Camera</button>
+        </div>
+        <div class="text-sm text-subtle mt-8" id="barcodeStatus"></div>
+      </div>
+      <div class="form-grid mb-12">
+        <div class="field"><label data-i18n="col.name">Name</label><input type="text" id="custName" class="input" data-i18n-placeholder="cust.namePh"></div>
+        <div class="field"><label data-i18n="cust.brand">Brand</label><input type="text" id="custBrand" class="input" data-i18n-placeholder="cust.brandPh"></div>
+        <div class="field">
+          <label data-i18n="cust.serving">Serving size (g) — what "1" means</label>
+          <input type="number" min="1" step="0.1" value="100" id="custServing" class="input">
+        </div>
+        <div class="field">
+          <label data-i18n="food.servingLabelField">Serving name (optional)</label>
+          <input type="text" id="custServingLabel" class="input" data-i18n-placeholder="food.servingLabelPh">
+        </div>
+        <div class="field"><label data-i18n="cust.kcal100">kcal / 100 g</label><input type="number" step="0.1" id="custKcal" class="input" placeholder="0"></div>
+        <div class="field"><label data-i18n="cust.p100">Protein (g / 100 g)</label><input type="number" step="0.1" id="custP" class="input" placeholder="0"></div>
+        <div class="field"><label data-i18n="cust.c100">Carbs (g / 100 g)</label><input type="number" step="0.1" id="custC" class="input" placeholder="0"></div>
+        <div class="field"><label data-i18n="cust.f100">Fat (g / 100 g)</label><input type="number" step="0.1" id="custF" class="input" placeholder="0"></div>
+      </div>
+      <div class="food-preview" id="servingPreview"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" data-close="addFoodModal" data-i18n="btn.cancel">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveCustomFoodBtn" data-i18n="cust.saveBtn">💾 Save Custom Food</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="scannerModal">
   <div class="modal">
     <div class="modal-header">
@@ -908,6 +886,8 @@
 <script src="js/i18n.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/state.js"></script>
+<script src="js/food-catalog.js"></script>
+<script src="js/barcode.js"></script>
 
 <!-- UI Helpers -->
 <script src="js/ui/charts.js"></script>
@@ -918,9 +898,7 @@
 <script src="js/views/dashboard.js"></script>
 <script src="js/views/analytics.js"></script>
 <script src="js/views/daily-log.js"></script>
-<script src="js/views/batches.js"></script>
-<script src="js/views/custom-foods.js"></script>
-<script src="js/views/database.js"></script>
+<script src="js/views/foods.js"></script>
 <script src="js/views/profiles.js"></script>
 
 <!-- Bootstrap -->

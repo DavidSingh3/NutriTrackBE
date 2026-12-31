@@ -1,13 +1,291 @@
 /* ============================================================
    VIEW: DAILY LOG, MISSING DATES & BACKFILL
+   Food logging uses one unified catalog + a unit-aware item basket.
    ============================================================ */
 (() => {
   'use strict';
 
   const NT = (window.NT = window.NT || {});
   let currentLogDate = NT.todayStr();
-  let comboDraft = [];
+  let basket = [];
 
+  function entrySnapshot(entry) {
+    return {
+      key: entry.key,
+      kind: entry.kind,
+      refId: entry.refId,
+      name: entry.name,
+      brand: entry.brand || '',
+      cat: entry.cat || '',
+      subtitle: entry.subtitle || '',
+      per100: entry.per100 ? { ...entry.per100 } : null,
+      perPortion: entry.perPortion ? { ...entry.perPortion } : null,
+      frozen: entry.frozen ? { ...entry.frozen } : null,
+      servingGrams: entry.servingGrams,
+      servingLabel: entry.servingLabel,
+      defaultUnit: entry.defaultUnit,
+      defaultQty: entry.defaultQty
+    };
+  }
+
+  function sourceForKind(kind) {
+    return kind === 'db' ? 'db' : kind === 'custom' ? 'custom' : kind === 'batch' ? 'batch' : 'favorite';
+  }
+
+  function kindBadge(kind) {
+    const t = NT.t;
+    const key = kind === 'db' ? 'food.kindDb'
+      : kind === 'custom' ? 'food.kindCustom'
+      : kind === 'batch' ? 'food.kindBatch'
+      : 'food.kindFavorite';
+    return `<span class="badge badge-kind">${NT.escapeHtml(t(key))}</span>`;
+  }
+
+  function fmtQty(n) {
+    return String(Math.round((Number(n) || 0) * 100) / 100);
+  }
+
+  function addItemToBasket(entry, qty, unit, depth, chain) {
+    if (!entry) return;
+    const level = depth || 0;
+    const seen = chain || new Set();
+    if (level > 4 || seen.has(entry.key)) return;
+    if (entry.kind === 'favorite' && Array.isArray(entry.favoriteItems) && entry.favoriteItems.length) {
+      seen.add(entry.key);
+      const mult = Math.max(0, Number(qty) || 1);
+      entry.favoriteItems.forEach(x => {
+        const sub = NT.foodCatalogEntry(x.key);
+        if (sub) addItemToBasket(sub, (Number(x.qty) || 1) * mult, x.unit, level + 1, seen);
+      });
+      return;
+    }
+    const q = Math.max(0, Number(qty) || entry.defaultQty || 1);
+    const u = unit || entry.defaultUnit || 'serving';
+    if (q <= 0) return;
+    const existing = basket.find(x => x.entry.key === entry.key && x.unit === u);
+    if (existing) existing.qty = NT.round1(existing.qty + q);
+    else basket.push({ entry: entrySnapshot(entry), qty: q, unit: u });
+    renderBasket();
+  }
+
+  function addCatalogKey(key) {
+    const entry = NT.foodCatalogEntry(key);
+    if (entry) addItemToBasket(entry, entry.defaultQty, entry.defaultUnit);
+  }
+
+  function switchFoodSubtab() {
+    document.querySelectorAll('.subtab-btn[data-logtab]').forEach(b => b.classList.toggle('active', b.dataset.logtab === 'food'));
+    ['food', 'exercise', 'weight'].forEach(k => {
+      document.getElementById(`logPanel-${k}`).style.display = k === 'food' ? 'block' : 'none';
+    });
+  }
+
+  function resultHtml(entry) {
+    const n = NT.foodEntryNutrition(entry, entry.defaultQty, entry.defaultUnit);
+    const unitText = entry.defaultUnit === 'g'
+      ? `${fmtQty(n.qty)} g`
+      : `${fmtQty(n.qty)} ${NT.servingLabelFor(entry)}`;
+    const detail = [entry.brand, entry.subtitle].filter(Boolean).join(' • ');
+    return `
+      <button class="result-row" data-addkey="${NT.escapeHtml(entry.key)}" type="button">
+        <span class="result-main">
+          <span class="fw-600">${NT.escapeHtml(entry.name)}</span>
+          ${kindBadge(entry.kind)}
+          ${detail ? `<span class="text-xs text-subtle">${NT.escapeHtml(detail)}</span>` : ''}
+        </span>
+        <span class="result-meta">${Math.round(n.kcal)} kcal / ${NT.escapeHtml(unitText)}</span>
+      </button>
+    `;
+  }
+
+  function renderSearchResults() {
+    const el = document.getElementById('foodSearchResults');
+    if (!el) return;
+    const q = document.getElementById('foodSearch').value.trim();
+    if (q) {
+      const hits = NT.fuzzySearchFoods(q, { limit: 12 });
+      el.innerHTML = hits.length
+        ? hits.map(resultHtml).join('')
+        : `<div class="text-sm text-subtle">${NT.escapeHtml(NT.t('food.noResults', { q }))}</div>`;
+      return;
+    }
+    const recent = NT.getRecentFoods(6);
+    const seen = new Set(recent.map(x => x.key));
+    const suggested = NT.buildFoodCatalog()
+      .filter(x => (x.kind === 'db' || x.kind === 'custom' || x.kind === 'batch') && !seen.has(x.key))
+      .slice(0, 8);
+    const sections = [];
+    if (recent.length) {
+      sections.push(`<div class="result-section-label">${NT.escapeHtml(NT.t('food.recentTitle'))}</div>${recent.map(resultHtml).join('')}`);
+    }
+    if (suggested.length) {
+      sections.push(`<div class="result-section-label">${NT.escapeHtml(NT.t('food.allTitle'))}</div>${suggested.map(resultHtml).join('')}`);
+    }
+    el.innerHTML = sections.join('') || `<div class="text-sm text-subtle">${NT.escapeHtml(NT.t('food.noResults', { q: '' }))}</div>`;
+  }
+
+  function basketTotals() {
+    return basket.reduce((a, x) => {
+      const n = NT.foodEntryNutrition(x.entry, x.qty, x.unit);
+      return { kcal: a.kcal + n.kcal, p: a.p + n.p, c: a.c + n.c, f: a.f + n.f };
+    }, { kcal: 0, p: 0, c: 0, f: 0 });
+  }
+
+  function basketRowHtml(item, i) {
+    const n = NT.foodEntryNutrition(item.entry, item.qty, item.unit);
+    const units = NT.unitsForEntry(item.entry);
+    const gramsText = n.grams !== null ? ` • ${fmtQty(n.grams)} g` : '';
+    return `
+      <div class="basket-row" data-bidx="${i}">
+        <div class="basket-info">
+          <div class="fw-600">${NT.escapeHtml(item.entry.name)} ${kindBadge(item.entry.kind)}</div>
+          <div class="text-xs text-subtle basket-macros">${Math.round(n.kcal)} kcal • P ${fmtQty(n.p)} g • C ${fmtQty(n.c)} g • F ${fmtQty(n.f)} g${gramsText}</div>
+        </div>
+        <div class="basket-controls">
+          <input type="number" class="input qty-input" step="0.25" min="0.01" value="${fmtQty(item.qty)}" data-basket-qty="${i}" aria-label="${NT.escapeHtml(NT.t('food.quantity'))}">
+          <select class="select unit-select" data-basket-unit="${i}" aria-label="${NT.escapeHtml(NT.t('food.unitCol'))}">
+            ${units.map(u => `<option value="${u.value}" ${u.value === item.unit ? 'selected' : ''}>${NT.escapeHtml(u.label)}</option>`).join('')}
+          </select>
+          <button class="btn btn-danger btn-sm" data-basket-rm="${i}" type="button" title="${NT.escapeHtml(NT.t('btn.remove'))}">✕</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBasket() {
+    const list = document.getElementById('basketList');
+    if (!list) return;
+    list.innerHTML = basket.length
+      ? basket.map(basketRowHtml).join('')
+      : `<div class="text-sm text-subtle" data-i18n="food.basketEmpty">${NT.escapeHtml(NT.t('food.basketEmpty'))}</div>`;
+    const tot = basketTotals();
+    document.getElementById('basketTotalLabel').textContent = basket.length
+      ? `${Math.round(tot.kcal)} kcal`
+      : '';
+    document.getElementById('basketGroupRow').style.display = basket.length ? 'flex' : 'none';
+    const grouped = document.getElementById('basketGroupChk').checked;
+    document.getElementById('basketMealName').style.display = grouped ? 'block' : 'none';
+    const logBtn = document.getElementById('logBasketBtn');
+    logBtn.textContent = grouped ? NT.t('food.logMealBtn') : NT.t('food.logItemsBtn');
+    logBtn.disabled = !basket.length;
+  }
+
+  function updateBasketRow(i) {
+    const item = basket[i];
+    if (!item) return;
+    const row = document.querySelector(`.basket-row[data-bidx="${i}"]`);
+    if (!row) return;
+    const n = NT.foodEntryNutrition(item.entry, item.qty, item.unit);
+    const gramsText = n.grams !== null ? ` • ${fmtQty(n.grams)} g` : '';
+    row.querySelector('.basket-macros').textContent = `${Math.round(n.kcal)} kcal • P ${fmtQty(n.p)} g • C ${fmtQty(n.c)} g • F ${fmtQty(n.f)} g${gramsText}`;
+    const tot = basketTotals();
+    document.getElementById('basketTotalLabel').textContent = `${Math.round(tot.kcal)} kcal`;
+  }
+
+  function logBasket() {
+    const p = NT.getActiveProfile();
+    if (!p || !basket.length) return;
+    const grouped = document.getElementById('basketGroupChk').checked;
+    const mealName = document.getElementById('basketMealName').value.trim();
+    const saveFav = document.getElementById('basketSaveFav').checked;
+    const computed = basket.map(x => ({ item: x, n: NT.foodEntryNutrition(x.entry, x.qty, x.unit) }));
+
+    // Decrement remaining portions for any batch items logged
+    computed.forEach(({ item, n }) => {
+      if (item.entry.kind === 'batch') {
+        const b = NT.state.batches.find(x => x.id === item.entry.refId);
+        if (b) b.remainingPortions = NT.round1(Math.max(0, (Number(b.remainingPortions) || 0) - n.qty));
+      }
+    });
+
+    const sum = computed.reduce((a, { n }) => ({
+      kcal: a.kcal + n.kcal, p: a.p + n.p, c: a.c + n.c, f: a.f + n.f
+    }), { kcal: 0, p: 0, c: 0, f: 0 });
+
+    if (grouped) {
+      const name = mealName || NT.t('food.mealFallback', { n: basket.length });
+      NT.state.foodLogs.push({
+        id: NT.uid('fl'), profileId: p.id, date: currentLogDate, name,
+        kcal: NT.round1(sum.kcal), p: NT.round1(sum.p), c: NT.round1(sum.c), f: NT.round1(sum.f),
+        source: 'combo',
+        items: computed.map(({ item, n }) => ({ key: item.entry.key, qty: n.qty, unit: n.unit, name: n.label }))
+      });
+      if (saveFav) {
+        NT.state.favorites.push({
+          id: NT.uid('fav'), name,
+          kcal: NT.round1(sum.kcal), p: NT.round1(sum.p), c: NT.round1(sum.c), f: NT.round1(sum.f),
+          items: computed.map(({ item, n }) => ({ key: item.entry.key, qty: n.qty, unit: n.unit, name: n.label }))
+        });
+      }
+    } else {
+      computed.forEach(({ item, n }) => {
+        NT.state.foodLogs.push({
+          id: NT.uid('fl'), profileId: p.id, date: currentLogDate, name: n.label,
+          kcal: n.kcal, p: n.p, c: n.c, f: n.f,
+          source: sourceForKind(item.entry.kind),
+          key: item.entry.key, refId: item.entry.refId, qty: n.qty, unit: n.unit,
+          grams: n.grams
+        });
+      });
+      if (saveFav) {
+        const favName = basket.length === 1
+          ? basket[0].entry.name
+          : NT.t('food.quickMealName', { name: basket[0].entry.name, n: basket.length - 1 });
+        const first = computed[0].n;
+        NT.state.favorites.push({
+          id: NT.uid('fav'), name: favName,
+          kcal: basket.length === 1 ? first.kcal : NT.round1(sum.kcal),
+          p: basket.length === 1 ? first.p : NT.round1(sum.p),
+          c: basket.length === 1 ? first.c : NT.round1(sum.c),
+          f: basket.length === 1 ? first.f : NT.round1(sum.f),
+          items: computed.map(({ item, n }) => ({ key: item.entry.key, qty: n.qty, unit: n.unit, name: n.label }))
+        });
+      }
+    }
+
+    basket = [];
+    document.getElementById('basketGroupChk').checked = false;
+    document.getElementById('basketMealName').value = '';
+    document.getElementById('basketSaveFav').checked = false;
+    document.getElementById('foodSearch').value = '';
+    NT.saveState();
+    NT.renderAll();
+    NT.toast(grouped ? NT.t('toast.mealLogged') : NT.t('toast.itemsLogged', { n: computed.length }));
+  }
+
+  function favoriteKcal(f) {
+    if (Array.isArray(f.items) && f.items.length) {
+      return f.items.reduce((s, x) => {
+        const e = NT.foodCatalogEntry(x.key);
+        return s + (e ? NT.foodEntryNutrition(e, x.qty, x.unit).kcal : 0);
+      }, 0);
+    }
+    return Number(f.kcal) || 0;
+  }
+
+  function addFavoriteToBasket(id) {
+    const f = NT.state.favorites.find(x => x.id === id);
+    if (!f) return;
+    if (Array.isArray(f.items) && f.items.length) {
+      let added = 0;
+      f.items.forEach(x => {
+        const e = NT.foodCatalogEntry(x.key);
+        if (e) { addItemToBasket(e, x.qty, x.unit); added++; }
+      });
+      if (added) NT.toast(NT.t('toast.addedToBasket', { name: f.name }));
+      else NT.toast(NT.t('toast.itemMissing'));
+      return;
+    }
+    const synthetic = {
+      key: 'fav:' + f.id, kind: 'favorite', refId: f.id, name: f.name,
+      per100: null, frozen: { kcal: Number(f.kcal) || 0, p: Number(f.p) || 0, c: Number(f.c) || 0, f: Number(f.f) || 0 },
+      servingGrams: null, servingLabel: NT.t('food.unitServing'), defaultUnit: 'serving', defaultQty: 1
+    };
+    addItemToBasket(synthetic, 1, 'serving');
+    NT.toast(NT.t('toast.addedToBasket', { name: f.name }));
+  }
+
+  // --- Date controls & missing logs ---
   document.getElementById('logDateInput').value = currentLogDate;
   document.getElementById('logDateInput').addEventListener('change', (e) => {
     currentLogDate = e.target.value;
@@ -83,114 +361,59 @@
     NT.toast(NT.t('toast.backfilled', { n: chks.length }));
   });
 
-  document.getElementById('foodSourceSelect').addEventListener('change', (e) => {
-    ['batch', 'custom', 'db', 'combo'].forEach(k => {
-      document.getElementById(`srcPanel-${k}`).style.display = k === e.target.value ? (k === 'combo' ? 'block' : 'grid') : 'none';
-    });
+  // --- Unified search + basket events ---
+  document.getElementById('foodSearch').addEventListener('input', renderSearchResults);
+  document.getElementById('foodSearchResults').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-addkey]');
+    if (!btn) return;
+    addCatalogKey(btn.dataset.addkey);
+    NT.toast(NT.t('toast.addedToBasket', { name: NT.foodCatalogEntry(btn.dataset.addkey)?.name || '' }));
   });
-
-  function fillDbSelect(selectId, query = '') {
-    const q = query.trim().toLowerCase();
-    const items = NT.BELGIAN_DB.filter(x => !q || x.name.toLowerCase().includes(q) || x.cat.toLowerCase().includes(q));
-    document.getElementById(selectId).innerHTML = items.map(x =>
-      `<option value="${x.id}">${NT.escapeHtml(x.name)} (${x.kcal} kcal/100 g)</option>`
-    ).join('');
-  }
-  document.getElementById('logDbSearch').addEventListener('input', (e) => fillDbSelect('logDbSelect', e.target.value));
-  document.getElementById('comboIngSearch').addEventListener('input', (e) => fillDbSelect('comboIngSelect', e.target.value));
-
-  document.getElementById('logBatchBtn').addEventListener('click', () => {
-    const p = NT.getActiveProfile();
-    const b = NT.state.batches.find(x => x.id === document.getElementById('logBatchSelect').value);
-    const portions = parseFloat(document.getElementById('logBatchPortions').value) || 0;
-    if (!b || portions <= 0) return NT.toast(NT.t('toast.selectBatch'));
-    const ratio = portions / (Number(b.totalPortions) || 1);
-    NT.state.foodLogs.push({
-      id: NT.uid('fl'), profileId: p.id, date: currentLogDate,
-      name: NT.t('log.portionOf', { portions, label: b.portionLabel, name: b.name }),
-      kcal: NT.round1(b.totals.kcal * ratio), p: NT.round1(b.totals.p * ratio), c: NT.round1(b.totals.c * ratio), f: NT.round1(b.totals.f * ratio),
-      source: 'batch', batchId: b.id, portions
-    });
-    b.remainingPortions = NT.round1(Math.max(0, b.remainingPortions - portions));
-    NT.saveState();
-    NT.renderAll();
-    NT.toast(NT.t('toast.batchLogged'));
+  document.getElementById('logScanBarcodeBtn').addEventListener('click', () => {
+    NT.openAddFoodModal();
+    NT.openBarcodeScanner();
   });
+  document.getElementById('logAddFoodBtn').addEventListener('click', () => NT.openAddFoodModal());
 
-  document.getElementById('logCustomBtn').addEventListener('click', () => {
-    const p = NT.getActiveProfile();
-    const c = NT.state.customFoods.find(x => x.id === document.getElementById('logCustomSelect').value);
-    const g = parseFloat(document.getElementById('logCustomGrams').value) || 0;
-    if (!c || g <= 0) return NT.toast(NT.t('toast.selectFood'));
-    const r = g / 100;
-    NT.state.foodLogs.push({
-      id: NT.uid('fl'), profileId: p.id, date: currentLogDate,
-      name: `${c.name} (${g} g)`, kcal: NT.round1(c.kcalPer100 * r), p: NT.round1(c.pPer100 * r), c: NT.round1(c.cPer100 * r), f: NT.round1(c.fPer100 * r), source: 'custom'
-    });
-    NT.saveState();
-    NT.renderAll();
-    NT.toast(NT.t('toast.customLogged'));
+  document.getElementById('basketList').addEventListener('input', (e) => {
+    const q = e.target.closest('[data-basket-qty]');
+    if (!q) return;
+    const i = Number(q.dataset.basketQty);
+    if (!basket[i]) return;
+    basket[i].qty = Math.max(0, Number(q.value) || 0);
+    updateBasketRow(i);
   });
-
-  document.getElementById('logDbBtn').addEventListener('click', () => {
-    const p = NT.getActiveProfile();
-    const f = NT.BELGIAN_DB.find(x => x.id === document.getElementById('logDbSelect').value);
-    const g = parseFloat(document.getElementById('logDbGrams').value) || 0;
-    if (!f || g <= 0) return NT.toast(NT.t('toast.selectFood'));
-    const r = g / 100;
-    NT.state.foodLogs.push({
-      id: NT.uid('fl'), profileId: p.id, date: currentLogDate,
-      name: `${f.name} (${g} g)`, kcal: NT.round1(f.kcal * r), p: NT.round1(f.p * r), c: NT.round1(f.c * r), f: NT.round1(f.f * r), source: 'db'
-    });
-    NT.saveState();
-    NT.renderAll();
-    NT.toast(NT.t('toast.foodLogged'));
+  document.getElementById('basketList').addEventListener('change', (e) => {
+    const u = e.target.closest('[data-basket-unit]');
+    if (!u) return;
+    const i = Number(u.dataset.basketUnit);
+    if (!basket[i]) return;
+    basket[i].unit = u.value;
+    basket[i].qty = basket[i].entry.defaultUnit === u.value && basket[i].qty === 100
+      ? basket[i].entry.defaultQty : basket[i].qty;
+    renderBasket();
   });
-
-  document.getElementById('comboAddIngBtn').addEventListener('click', () => {
-    const f = NT.BELGIAN_DB.find(x => x.id === document.getElementById('comboIngSelect').value);
-    const g = parseFloat(document.getElementById('comboIngGrams').value) || 0;
-    if (!f || g <= 0) return;
-    const r = g / 100;
-    comboDraft.push({ name: f.name, grams: g, kcal: NT.round1(f.kcal * r), p: NT.round1(f.p * r), c: NT.round1(f.c * r), f: NT.round1(f.f * r) });
-    renderComboDraft();
+  document.getElementById('basketList').addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-basket-rm]');
+    if (!rm) return;
+    basket.splice(Number(rm.dataset.basketRm), 1);
+    renderBasket();
   });
-
-  function renderComboDraft() {
-    const el = document.getElementById('comboIngList');
-    if (!comboDraft.length) {
-      el.innerHTML = `<span class="text-subtle">${NT.escapeHtml(NT.t('log.noIngs'))}</span>`;
-      return;
+  document.getElementById('basketGroupChk').addEventListener('change', renderBasket);
+  document.getElementById('clearBasketBtn').addEventListener('click', () => {
+    basket = [];
+    renderBasket();
+  });
+  document.getElementById('logBasketBtn').addEventListener('click', logBasket);
+  document.getElementById('foodSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = document.querySelector('#foodSearchResults [data-addkey]');
+      if (first) first.click();
     }
-    el.innerHTML = comboDraft.map((ing, i) =>
-      `<span class="badge" style="margin:2px;">${NT.escapeHtml(ing.name)} ${ing.grams} g (${ing.kcal} kcal) <button data-rmcombo="${i}" style="border:none;background:none;cursor:pointer;color:var(--danger);font-weight:700;">×</button></span>`
-    ).join('');
-  }
-  document.getElementById('comboIngList').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-rmcombo]');
-    if (!b) return;
-    comboDraft.splice(Number(b.dataset.rmcombo), 1);
-    renderComboDraft();
   });
 
-  document.getElementById('logComboBtn').addEventListener('click', () => {
-    const p = NT.getActiveProfile();
-    const name = document.getElementById('comboName').value.trim();
-    if (!name || !comboDraft.length) return NT.toast(NT.t('toast.comboNeed'));
-    const tot = comboDraft.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }), { kcal: 0, p: 0, c: 0, f: 0 });
-    NT.state.foodLogs.push({ id: NT.uid('fl'), profileId: p.id, date: currentLogDate, name, kcal: NT.round1(tot.kcal), p: NT.round1(tot.p), c: NT.round1(tot.c), f: NT.round1(tot.f), source: 'combo' });
-    if (document.getElementById('comboSaveFav').checked) {
-      NT.state.favorites.push({ id: NT.uid('fav'), name, kcal: NT.round1(tot.kcal), p: NT.round1(tot.p), c: NT.round1(tot.c), f: NT.round1(tot.f) });
-    }
-    comboDraft = [];
-    document.getElementById('comboName').value = '';
-    document.getElementById('comboSaveFav').checked = false;
-    renderComboDraft();
-    NT.saveState();
-    NT.renderAll();
-    NT.toast(NT.t('toast.mealLogged'));
-  });
-
+  // --- Exercise ---
   function updateExEstLabel() {
     const p = NT.getActiveProfile();
     const ov = document.getElementById('logExOverrideKcal').value;
@@ -237,6 +460,7 @@
     NT.toast(NT.t('toast.presetSaved'));
   });
 
+  // --- Weight ---
   document.getElementById('logWeightBtn').addEventListener('click', () => {
     const p = NT.getActiveProfile();
     const w = parseFloat(document.getElementById('logWeightVal').value);
@@ -260,25 +484,16 @@
 
     const favBar = document.getElementById('favoritesBar');
     favBar.innerHTML = NT.state.favorites.length
-      ? NT.state.favorites.map(f => `<button class="chip" data-logfav="${f.id}">⭐ ${escapeHtml(f.name)} (${Math.round(f.kcal)} kcal)</button>`).join('')
+      ? NT.state.favorites.map(f => `<button class="chip" data-addfav="${f.id}">⭐ ${escapeHtml(f.name)} (${Math.round(favoriteKcal(f))} kcal)</button>`).join('')
       : `<span class="text-sm text-subtle">${escapeHtml(t('log.noFavorites'))}</span>`;
 
-    const activeBatches = NT.state.batches.filter(b => b.profileId === p.id && !b.archived);
-    document.getElementById('logBatchSelect').innerHTML = activeBatches.map(b =>
-      `<option value="${b.id}">${escapeHtml(b.name)} (${b.remainingPortions}/${b.totalPortions} ${escapeHtml(b.portionLabel)})</option>`
-    ).join('');
-    document.getElementById('logCustomSelect').innerHTML = NT.state.customFoods.map(c =>
-      `<option value="${c.id}">${escapeHtml(c.name)} (${c.kcalPer100} kcal/100 g)</option>`
-    ).join('');
-    fillDbSelect('logDbSelect', document.getElementById('logDbSearch').value);
-    fillDbSelect('comboIngSelect', document.getElementById('comboIngSearch').value);
-    renderComboDraft();
+    renderSearchResults();
+    renderBasket();
 
     document.getElementById('logFoodTotalLabel').textContent = t('log.totalsSummary', { kcal: ds.intake.kcal, p: ds.intake.p, c: ds.intake.c, f: ds.intake.f });
     document.getElementById('foodLogBody').innerHTML = ds.foods.map(f => `
       <tr>
         <td class="fw-600">${escapeHtml(f.name)}</td>
-        <td><span class="badge">${escapeHtml(f.source || 'log')}</span></td>
         <td>${Math.round(f.kcal)}</td><td>${round1(f.p)}</td><td>${round1(f.c)}</td><td>${round1(f.f)}</td>
         <td>
           <button class="btn btn-secondary btn-sm" data-editfood="${f.id}">${escapeHtml(t('btn.edit'))}</button>
@@ -329,24 +544,19 @@
   }
 
   document.getElementById('view-log').addEventListener('click', (e) => {
-    const { t, escapeHtml, uid, saveState, renderAll, toast, openEditModal, estimateExKcal } = NT;
+    const { t, escapeHtml, saveState, renderAll, toast, openEditModal, estimateExKcal } = NT;
     const p = NT.getActiveProfile();
-    const fav = e.target.closest('[data-logfav]');
-    if (fav) {
-      const f = NT.state.favorites.find(x => x.id === fav.dataset.logfav);
-      if (f) {
-        NT.state.foodLogs.push({ id: uid('fl'), profileId: p.id, date: currentLogDate, name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, source: 'favorite' });
-        saveState(); renderAll(); toast(t('toast.loggedItem', { name: f.name }));
-      }
-      return;
-    }
+
+    const fav = e.target.closest('[data-addfav]');
+    if (fav) { addFavoriteToBasket(fav.dataset.addfav); switchFoodSubtab(); return; }
+
     const ep = e.target.closest('[data-logexpreset]');
     if (ep) {
       const pr = NT.state.exercisePresets.find(x => x.id === ep.dataset.logexpreset);
       if (pr) {
         const currentWeight = (NT.getEffectiveCurrentWeight ? NT.getEffectiveCurrentWeight(p) : p.currentWeight);
         const kcal = pr.overrideKcal !== null ? pr.overrideKcal : estimateExKcal(pr.activity, pr.distanceKm, pr.minutes, currentWeight);
-        NT.state.exerciseLogs.push({ id: uid('ex'), profileId: p.id, date: currentLogDate, activity: pr.activity, distanceKm: pr.distanceKm, minutes: pr.minutes, kcal });
+        NT.state.exerciseLogs.push({ id: NT.uid('ex'), profileId: p.id, date: currentLogDate, activity: pr.activity, distanceKm: pr.distanceKm, minutes: pr.minutes, kcal });
         saveState(); renderAll(); toast(t('toast.loggedItem', { name: pr.name }));
       }
       return;
@@ -420,5 +630,15 @@
     }
   });
 
-  Object.assign(NT, { renderDailyLog });
+  Object.assign(NT, {
+    renderDailyLog,
+    switchLogSubtab: switchFoodSubtab,
+    addQuickMealToBasket: addFavoriteToBasket,
+    addFoodToBasket: (key, opts) => {
+      const e = NT.foodCatalogEntry(key);
+      if (!e) return false;
+      addItemToBasket(e, opts && opts.qty, opts && opts.unit);
+      return true;
+    }
+  });
 })();
