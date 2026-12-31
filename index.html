@@ -175,6 +175,31 @@
         <div class="card mb-16">
           <div class="card-header">
             <div>
+              <div class="card-title" data-i18n="an.defTitle">Daily Deficit / Surplus vs Maintenance (kcal)</div>
+              <div class="card-subtitle" data-i18n="an.defSubtitle">Bars start at your maintenance (TDEE) and end at net intake (food − exercise). Down = deficit, up = surplus; the red line is your daily food target.</div>
+            </div>
+            <button class="btn btn-secondary btn-icon" style="width:32px;height:32px;font-size:14px;" data-maximize="anBalance" data-i18n-aria="btn.maximize" data-i18n-title="btn.maximize" aria-label="Maximize">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="bal-legend mb-12" id="anBalanceLegend">
+            <span class="bal-legend-item"><i class="bal-swatch" style="background:#0d9488;"></i><span data-i18n="an.defLegendDeficit">Deficit (below maintenance)</span></span>
+            <span class="bal-legend-item"><i class="bal-swatch" style="background:#f97316;"></i><span data-i18n="an.defLegendSurplus">Surplus (above maintenance)</span></span>
+            <span class="bal-legend-item"><i class="bal-swatch bal-swatch-line" style="border-top:2px solid #64748b;"></i><span data-i18n="an.defLineMaintShort">Maintenance</span></span>
+            <span class="bal-legend-item"><i class="bal-swatch bal-swatch-line" style="border-top:2px dashed #ef4444;"></i><span data-i18n="an.defLineTargetShort">Target</span></span>
+            <span class="bal-legend-item"><i class="bal-swatch bal-swatch-dot"></i><span data-i18n="an.defLegendNone">Not logged</span></span>
+          </div>
+          <div class="chart-box" id="anBalanceChart"></div>
+        </div>
+
+        <div class="card mb-16">
+          <div class="card-header">
+            <div>
               <div class="card-title" data-i18n="an.weightTitle">Weight Trend, Estimate &amp; Goal (kg)</div>
               <div class="card-subtitle" data-i18n="an.weightSubtitle">Compare logged weigh-ins, 7-day moving average, calorie estimate, and profile goal trajectory</div>
             </div>

@@ -6,9 +6,18 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '2.1.0';
+  NT.APP_VERSION = '2.2.0';
 
   NT.CHANGELOG = [
+    {
+      version: '2.2.0',
+      date: '2026-12-31',
+      changes: [
+        'Added a Daily Deficit / Surplus chart to Analytics: bars start at your maintenance (TDEE) line and grow down for deficits or up for surpluses, with a second constant line for your daily target.',
+        'Bars use net intake (food minus exercise) so workouts deepen the shown deficit; days without food logs show a small marker instead of a misleading full deficit bar.',
+        'Hover any bar for the full breakdown (intake, exercise, net, TDEE, total burn and balance), and use the maximize button for a larger view.'
+      ]
+    },
     {
       version: '2.1.0',
       date: '2026-12-31',

@@ -103,6 +103,113 @@
     </svg>`;
   }
 
+  // Deficit / Surplus chart: floating bars anchored at the maintenance line.
+  // cfg.points[i] = { value:Number|null, tip:HTMLString }
+  // cfg.base = maintenance kcal, cfg.target = target kcal (both constant lines).
+  function renderBalanceChart(containerId, cfg, big = false) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const labels = cfg.labels || [];
+    const points = cfg.points || [];
+    const base = Number(cfg.base);
+    const target = (cfg.target === null || cfg.target === undefined || isNaN(Number(cfg.target)))
+      ? null : Number(cfg.target);
+    const unit = cfg.unit || 'kcal';
+    const deficitColor = cfg.deficitColor || '#0d9488';
+    const surplusColor = cfg.surplusColor || '#f97316';
+    const baseColor = cfg.baseColor || '#64748b';
+    const targetColor = cfg.targetColor || '#ef4444';
+
+    const values = points.map(p => (p && p.value !== null && p.value !== undefined && !isNaN(Number(p.value)))
+      ? Number(p.value) : null);
+
+    if (!labels.length || values.every(v => v === null)) {
+      el.innerHTML = `<div class="text-subtle text-sm" style="padding:40px; text-align:center;">${NT.escapeHtml(NT.t('chart.noData'))}</div>`;
+      return;
+    }
+
+    const W = big ? 980 : 920, H = big ? 450 : 300;
+    const padL = 56, padR = 24, padT = 30, padB = 42;
+
+    const domain = [base, ...(target !== null ? [target] : []), ...values.filter(v => v !== null)];
+    let minV = Math.min(...domain);
+    let maxV = Math.max(...domain);
+    if (minV === maxV) { minV -= 100; maxV += 100; }
+    const padV = (maxV - minV) * 0.14;
+    minV -= padV;
+    maxV += padV;
+
+    const bandW = (W - padL - padR) / labels.length;
+    const xOf = (i) => labels.length === 1 ? (padL + W - padR) / 2 : padL + (i + 0.5) * bandW;
+    const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
+    const yBase = yOf(base);
+    const barW = Math.max(2, Math.min(34, bandW * 0.62));
+
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const val = minV + (i / 4) * (maxV - minV);
+      const y = yOf(val);
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3"/>`;
+      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-subtle)">${Math.round(val)}</text>`;
+    }
+
+    const step = Math.max(1, Math.ceil(labels.length / (big ? 12 : 9)));
+    let xLabels = '';
+    labels.forEach((lbl, i) => {
+      if (i % step === 0 || i === labels.length - 1) {
+        xLabels += `<text x="${xOf(i)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--text-subtle)">${NT.escapeHtml(String(lbl).slice(5))}</text>`;
+      }
+    });
+
+    // Constant reference lines with pill labels that stay readable over bars.
+    const pillLabel = (x, y, text, color) => {
+      const safe = NT.escapeHtml(text);
+      const w = Math.max(44, text.length * 6.3 + 14);
+      return `<rect x="${x - 7}" y="${y - 11.5}" width="${w}" height="16.5" rx="4" fill="var(--bg-surface)" opacity="0.9"/>
+        <text x="${x}" y="${y + 0.5}" font-size="11" font-weight="800" fill="${color}">${safe}</text>`;
+    };
+    const baseLabelY = Math.max(padT + 12, yBase - 8);
+    const targetY = target !== null ? yOf(target) : null;
+    const targetLabelY = targetY !== null
+      ? (targetY - 8 < padT + 12 ? targetY + 16 : targetY - 8)
+      : 0;
+    const baseLine = `
+      <line x1="${padL}" y1="${yBase}" x2="${W - padR}" y2="${yBase}" stroke="${baseColor}" stroke-width="1.8"/>
+      ${pillLabel(padL + 6, baseLabelY, cfg.baseLabel || `Maintenance ${Math.round(base)}`, baseColor)}`;
+    const targetLine = target !== null ? `
+      <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="${targetColor}" stroke-dasharray="6,4" stroke-width="1.6"/>
+      ${pillLabel(padL + 6, targetLabelY, cfg.targetLabel || `Target ${Math.round(target)}`, targetColor)}` : '';
+
+    let bars = '';
+    values.forEach((v, i) => {
+      const cx = xOf(i);
+      if (v === null) {
+        // Faint marker for days with no food log (no misleading full deficit bar)
+        bars += `<circle cx="${cx}" cy="${yBase}" r="2.2" fill="var(--text-subtle)" opacity="0.4"
+          class="chart-pt" data-tip-label="${NT.escapeHtml(labels[i])}" data-tip-value="${NT.escapeHtml(NT.t('an.tipNoFood'))}" style="cursor:pointer;"/>`;
+        return;
+      }
+      const yVal = yOf(v);
+      const y = Math.min(yBase, yVal);
+      const h = Math.max(2, Math.abs(yBase - yVal));
+      const isDeficit = v <= base;
+      const color = isDeficit ? deficitColor : surplusColor;
+      const tip = points[i] && points[i].tip ? String(points[i].tip) : `${Math.round(v)} ${unit}`;
+      bars += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${h}" rx="${barW >= 6 ? 3 : 1}" fill="${color}" opacity="0.9"
+        class="chart-pt" data-tip-html="${NT.escapeHtml(tip)}" style="cursor:pointer;"/>`;
+    });
+
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${NT.escapeHtml(cfg.title || 'Deficit / surplus chart')}">
+      ${grid}
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--text-subtle)" stroke-width="1"/>
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--text-subtle)" stroke-width="1"/>
+      ${xLabels}
+      ${bars}
+      ${baseLine}
+      ${targetLine}
+    </svg>`;
+  }
+
   function renderMultiLineChart(containerId, cfg, big = false) {
     const el = document.getElementById(containerId);
     if (!el) return;
@@ -216,6 +323,12 @@
   document.addEventListener('mouseover', (e) => {
     const pt = e.target.closest('.chart-pt');
     if (!pt) return;
+    const richHtml = pt.getAttribute('data-tip-html');
+    if (richHtml) {
+      chartTip.innerHTML = richHtml;
+      chartTip.classList.add('show');
+      return;
+    }
     const label = pt.getAttribute('data-tip-label') || '';
     const name = pt.getAttribute('data-tip-name') || '';
     const color = pt.getAttribute('data-tip-color') || '';
@@ -247,8 +360,9 @@
     NT.openModal('chartModal');
     if (cfg.type === 'line') renderLineChart('chartModalBody', cfg.labels, cfg.values, cfg.target, cfg.unit, cfg.color, true);
     else if (cfg.type === 'multiline') renderMultiLineChart('chartModalBody', cfg, true);
+    else if (cfg.type === 'balance') renderBalanceChart('chartModalBody', cfg, true);
     else renderBarChart('chartModalBody', cfg.labels, cfg.values, cfg.target, cfg.unit, cfg.color, true);
   });
 
-  Object.assign(NT, { chartConfigs, renderLineChart, renderMultiLineChart, renderBarChart });
+  Object.assign(NT, { chartConfigs, renderLineChart, renderMultiLineChart, renderBarChart, renderBalanceChart });
 })();

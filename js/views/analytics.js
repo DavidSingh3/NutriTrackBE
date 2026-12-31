@@ -400,6 +400,51 @@
       ${dates.length > 1 && unloggedDays > 0 ? `<div class="balance-note">${escapeHtml(t('an.balUnloggedNote', { n: unloggedDays }))}</div>` : ''}
     `;
 
+    // --- Daily Deficit / Surplus chart (bars anchored at maintenance) ---
+    const balPoints = summaries.map((s, i) => {
+      if (!s.foods.length) return { value: null, tip: null };
+      const intake = Math.round(s.intake.kcal);
+      const exercise = Math.round(s.burned);
+      const net = Math.round(s.net);
+      const totalBurn = Math.round(m.tdee + s.burned);
+      const balance = Math.round(s.intake.kcal - (m.tdee + s.burned));
+      const balColor = balance < 0 ? '#34d399' : balance > 0 ? '#fb923c' : '#e2e8f0';
+      const balText = balance < 0
+        ? t('an.balDeficit', { n: `−${formatKcal(Math.abs(balance))}` })
+        : balance > 0
+          ? t('an.balSurplus', { n: formatKcal(balance) })
+          : t('an.balMaintenance');
+      const tipRow = (label, val) => `
+        <div style="display:flex;justify-content:space-between;gap:18px;">
+          <span style="opacity:.75;">${escapeHtml(label)}</span><b style="white-space:nowrap;">${val}</b>
+        </div>`;
+      const tip = `
+        <div style="font-weight:800;margin-bottom:6px;">${escapeHtml(dates[i])}</div>
+        <div style="display:grid;gap:3px;font-size:12px;">
+          ${tipRow(t('an.balIntake'), `${formatKcal(intake)} kcal`)}
+          ${tipRow(t('an.balExercise'), `−${formatKcal(exercise)} kcal`)}
+          ${tipRow(t('an.tipNet'), `${formatKcal(net)} kcal`)}
+          ${tipRow(t('an.balTdee'), `${formatKcal(m.tdee)} kcal`)}
+          ${tipRow(t('an.balTotalBurn'), `${formatKcal(totalBurn)} kcal`)}
+        </div>
+        <div style="margin-top:7px;font-weight:800;color:${balColor};">${escapeHtml(balText)}</div>
+      `;
+      return { value: net, tip };
+    });
+
+    chartConfigs.anBalance = {
+      type: 'balance',
+      title: t('an.defTitle'),
+      labels: dates,
+      points: balPoints,
+      base: m.tdee,
+      target: m.targetKcal,
+      baseLabel: t('an.defLineMaint', { n: formatKcal(m.tdee) }),
+      targetLabel: t('an.defLineTarget', { n: formatKcal(m.targetKcal) }),
+      unit: 'kcal'
+    };
+    NT.renderBalanceChart('anBalanceChart', chartConfigs.anBalance);
+
         // --- Weight Trend + Calorie Estimate + Goal widget ---
     const effectiveCurrentWeight = NT.getEffectiveCurrentWeight ? NT.getEffectiveCurrentWeight(p) : Number(p.currentWeight);
     const wa = computeWeightAnalytics(p.id, dates, summaries, Number(effectiveCurrentWeight), m);
