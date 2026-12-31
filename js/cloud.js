@@ -9,8 +9,8 @@
 
   // Fill these in from Supabase Project Settings -> API.
   // Safe to publish in frontend when RLS is enabled (never use service_role key here).
-  NT.SUPABASE_URL = NT.SUPABASE_URL || '';
-  NT.SUPABASE_ANON_KEY = NT.SUPABASE_ANON_KEY || '';
+  NT.SUPABASE_URL = NT.SUPABASE_URL || 'https://ftrsadkorumnemylgnjz.supabase.co';
+  NT.SUPABASE_ANON_KEY = NT.SUPABASE_ANON_KEY || 'sb_publishable_7IvKmD8NRr6K7u5PCL_p-Q_mCq5bsL7';
 
   const CLOUD_MODE_KEY = 'nutritrack_cloud_mode_v1'; // 'local' | 'cloud'
   const CLOUD_CACHE_KEY = 'nutritrack_cloud_cache_v1';
