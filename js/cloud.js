@@ -46,7 +46,8 @@
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        detectSessionInUrl: false, // handle callback explicitly below
+        flowType: 'pkce',
       }
     });
     return cloud.client;
@@ -209,18 +210,22 @@
     if (!sb) return;
     const user = session && session.user ? session.user : null;
     cloud.user = user;
-
-    // Clean OAuth callback params from URL (hash/query) after Supabase processes them.
-    if (window.location.hash || window.location.search.includes('code=')) {
-      const clean = window.location.origin + window.location.pathname;
-      window.history.replaceState({}, document.title, clean);
-    }
-
-    if (cloud.mode === 'cloud' && user) {
-      await refreshFromCloud({ promptOnLocalData: event === 'SIGNED_IN' });
-      if (event === 'SIGNED_IN' && NT.toast) NT.toast('Signed in. Cloud sync enabled.');
-    }
     renderSyncStatus();
+
+    if (cloud.mode === 'cloud' && user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+      // Avoid duplicate prompt spam during initial code exchange; init handles first upload prompt.
+      if (event === 'SIGNED_IN' && cloud.lastSyncedAt == null) {
+        // no-op here; init/refresh flow handles
+      }
+      if (event === 'TOKEN_REFRESHED') return;
+      // Refresh in background for sign-in/initial session.
+      refreshFromCloud({ promptOnLocalData: false }).catch((e) => console.warn('[NutriTrackBE] refresh after auth change failed:', e));
+    }
+
+    if (event === 'SIGNED_OUT') {
+      cloud.lastSyncedAt = null;
+      renderSyncStatus();
+    }
   }
 
   async function init() {
@@ -232,17 +237,63 @@
       const sb = getClient();
       if (!sb) return;
 
-      const { data } = await sb.auth.getSession();
-      cloud.user = data && data.session ? data.session.user : null;
-      renderSyncStatus();
-
+      // Subscribe first so we don't miss auth events from URL session detection.
       sb.auth.onAuthStateChange((event, session) => {
-        handleAuthStateChange(event, session);
+        handleAuthStateChange(event, session).catch((e) => console.warn('[NutriTrackBE] auth state handler error:', e));
       });
 
-      if (cloud.mode === 'cloud' && cloud.user) {
-        await refreshFromCloud({ promptOnLocalData: false });
+      const href = window.location.href;
+      const url = new URL(href);
+      const code = url.searchParams.get('code');
+      const authError = url.searchParams.get('error_description') || url.searchParams.get('error');
+      const hasAuthCallbackParams = !!(code || authError || url.hash.includes('access_token') || url.hash.includes('error'));
+
+      if (authError) {
+        cloud.lastError = authError;
+        console.warn('[NutriTrackBE] OAuth callback error:', authError);
+        NT.toast && NT.toast('Sign-in failed. Please try again.');
       }
+
+      // Let Supabase client process URL session if detectSessionInUrl is enabled.
+      const { data, error } = await sb.auth.getSession();
+      if (error) console.warn('[NutriTrackBE] getSession error:', error);
+      cloud.user = data && data.session && data.session.user ? data.session.user : null;
+
+      // Fallback: explicit PKCE code exchange if callback code is present but no session yet.
+      if (code && !cloud.user) {
+        try {
+          const { data: exData, error: exErr } = await sb.auth.exchangeCodeForSession(code);
+          if (exErr) {
+            cloud.lastError = exErr.message || String(exErr);
+            console.warn('[NutriTrackBE] code exchange failed:', exErr);
+            NT.toast && NT.toast('Sign-in could not be completed. Please try again.');
+          } else if (exData && exData.session && exData.session.user) {
+            cloud.user = exData.session.user;
+            cloud.lastError = null;
+          }
+        } catch (e) {
+          cloud.lastError = e && e.message ? e.message : String(e);
+          console.warn('[NutriTrackBE] code exchange exception:', e);
+          NT.toast && NT.toast('Sign-in could not be completed. Please try again.');
+        }
+      }
+
+      // If we returned from an auth callback and have a user, enable cloud mode.
+      if (cloud.user && (cloud.mode !== 'cloud' || hasAuthCallbackParams)) {
+        setMode('cloud');
+      }
+
+      // Clean callback params from URL after processing.
+      if (hasAuthCallbackParams) {
+        const clean = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, clean);
+      }
+
+      if (cloud.mode === 'cloud' && cloud.user) {
+        await refreshFromCloud({ promptOnLocalData: !!code });
+        if (code) NT.toast && NT.toast('Signed in. Cloud sync enabled.');
+      }
+      renderSyncStatus();
     })();
     return cloud._initPromise;
   }
@@ -250,21 +301,33 @@
   async function signInWithGoogle() {
     const sb = getClient();
     if (!sb) {
-      NT.toast && NT.toast('Cloud sync is not configured (missing Supabase URL/key).');
+      NT.toast && NT.toast('Cloud sync is not configured.');
       return;
     }
     setMode('cloud');
     renderSyncStatus();
     const redirectTo = window.location.origin + window.location.pathname;
-    const { error } = await sb.auth.signInWithOAuth({
+    const { data, error } = await sb.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo }
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+        queryParams: { prompt: 'select_account' }
+      }
     });
     if (error) {
       cloud.lastError = error.message || String(error);
       renderSyncStatus();
-      NT.toast && NT.toast('Google sign-in failed.');
+      NT.toast && NT.toast('Sign-in failed. Please try again.');
       console.warn(error);
+      return;
+    }
+    if (data && data.url) {
+      window.location.assign(data.url);
+    } else {
+      cloud.lastError = 'No OAuth redirect URL returned';
+      renderSyncStatus();
+      NT.toast && NT.toast('Sign-in failed. Please try again.');
     }
   }
 
@@ -298,13 +361,13 @@
   }
 
   function statusText() {
-    if (!cloud.enabled) return 'Cloud sync not configured';
-    if (cloud.mode !== 'cloud') return 'Local-only mode';
-    if (!cloud.user) return 'Cloud mode (not signed in)';
-    if (cloud.syncing) return 'Syncing…';
-    if (cloud.lastError) return 'Sync error';
-    if (cloud.lastSyncedAt) return `Synced ${new Date(cloud.lastSyncedAt).toLocaleTimeString()}`;
-    return 'Cloud connected';
+    if (!cloud.enabled) return NT.t ? NT.t('cloud.statusUnavailable') : 'Unavailable';
+    if (cloud.mode !== 'cloud') return NT.t ? NT.t('cloud.statusLocal') : 'This device only';
+    if (!cloud.user) return NT.t ? NT.t('cloud.statusSignedOut') : 'Not signed in';
+    if (cloud.syncing) return NT.t ? NT.t('cloud.statusSyncing') : 'Syncing…';
+    if (cloud.lastError) return NT.t ? NT.t('cloud.statusError') : 'Sync error';
+    if (cloud.lastSyncedAt) return (NT.t ? NT.t('cloud.statusSynced') : 'Synced');
+    return NT.t ? NT.t('cloud.statusConnected') : 'Connected';
   }
 
   function renderSyncStatus() {
@@ -320,12 +383,12 @@
     const btnSync = document.getElementById('cloudSyncNowBtn');
     if (btnIn) btnIn.style.display = (!cloud.user && cloud.enabled) ? '' : 'none';
     if (btnOut) btnOut.style.display = cloud.user ? '' : 'none';
-    if (btnLocal) btnLocal.style.display = (cloud.mode === 'cloud') ? '' : 'none';
+    if (btnLocal) btnLocal.style.display = (cloud.mode === 'cloud' && cloud.user) ? '' : 'none';
     if (btnSync) btnSync.style.display = (cloud.user) ? '' : 'none';
 
     const meta = document.getElementById('cloudAccountMeta');
     if (meta) {
-      meta.textContent = cloud.user ? (cloud.user.email || cloud.user.id) : 'Not signed in';
+      meta.textContent = cloud.user ? (cloud.user.email || cloud.user.id) : (NT.t ? NT.t('cloud.notSignedIn') : 'Not signed in');
     }
   }
 

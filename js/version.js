@@ -6,9 +6,17 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.4.2';
+  NT.APP_VERSION = '1.4.3';
 
   NT.CHANGELOG = [
+    {
+      version: '1.4.3',
+      date: '2026-12-31',
+      changes: [
+        'Fixed cloud sign-in callback handling so Google login completes after redirect on GitHub Pages.',
+        'Removed technical cloud/local setup copy from the UI and renamed the app subtitle.'
+      ]
+    },
     {
       version: '1.4.2',
       date: '2026-12-31',

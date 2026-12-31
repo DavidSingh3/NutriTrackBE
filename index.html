@@ -21,7 +21,7 @@
       <div class="brand-badge">N</div>
       <div>
         <div class="brand-text">NutriTrack BE</div>
-        <div class="brand-sub" data-i18n="brand.sub">Offline Tracker</div>
+        <div class="brand-sub" data-i18n="brand.sub">Nutrition &amp; Weight Tracker</div>
       </div>
     </div>
     <nav class="nav-list">
@@ -658,7 +658,7 @@
             <div class="card-header">
               <div>
                 <div class="card-title" data-i18n="settings.title">Backup &amp; Data Tools</div>
-                <div class="card-subtitle" data-i18n="settings.subtitle">Stored locally in browser localStorage</div>
+                <div class="card-subtitle" data-i18n="settings.subtitle">Export or import your data as a JSON file.</div>
               </div>
             </div>
             <div class="flex flex-wrap gap-8 mb-16">
@@ -670,7 +670,7 @@
               <button class="btn btn-danger btn-sm" id="clearDataBtn" data-i18n="settings.clearAll">🗑️ Clear All Data</button>
             </div>
             <div class="text-sm text-subtle" data-i18n="settings.note">
-              Storage key: <code>nutritrack_be_v1</code> • Exports include profiles, logs, batches, custom foods, favorites, presets, theme, and language.
+              Exports include profiles, logs, batches, custom foods, favorites, presets, theme, and language.
             </div>
           </div>
         </div>
@@ -678,26 +678,20 @@
         <div class="card mb-16">
           <div class="card-header">
             <div>
-              <div class="card-title" data-i18n="cloud.title">Cloud Sync (Optional)</div>
-              <div class="card-subtitle" data-i18n="cloud.subtitle">Sign in to sync your profile across devices. Local-only mode stays on this device.</div>
+              <div class="card-title" data-i18n="cloud.title">Cloud Sync</div>
+              <div class="card-subtitle" data-i18n="cloud.subtitle">Sign in to sync your data across devices.</div>
             </div>
-            <div class="cloud-status-pill" id="cloudSyncStatus" data-state="off">Cloud sync not configured</div>
+            <div class="cloud-status-pill" id="cloudSyncStatus" data-state="off">Not signed in</div>
           </div>
           <div class="cloud-account-row mb-12">
             <span class="text-sm text-subtle" data-i18n="cloud.accountLabel">Account:</span>
             <span class="text-sm fw-600" id="cloudAccountMeta">Not signed in</span>
           </div>
-          <div class="flex flex-wrap gap-8 mb-12">
+          <div class="flex flex-wrap gap-8">
             <button class="btn btn-primary btn-sm" id="cloudSignInBtn" data-i18n="cloud.signIn">🔐 Sign in with Google</button>
             <button class="btn btn-secondary btn-sm" id="cloudSignOutBtn" style="display:none;" data-i18n="cloud.signOut">Sign out</button>
             <button class="btn btn-secondary btn-sm" id="cloudSyncNowBtn" style="display:none;" data-i18n="cloud.syncNow">↻ Sync now</button>
-            <button class="btn btn-secondary btn-sm" id="cloudLocalModeBtn" style="display:none;" data-i18n="cloud.useLocal">Use local-only mode</button>
-          </div>
-          <div class="text-sm text-subtle" data-i18n="cloud.note">
-            Cloud mode stores your NutriTrack data in your own Supabase project (per-user). Local mode keeps data only in this browser's localStorage.
-          </div>
-          <div class="text-xs text-subtle mt-8" data-i18n="cloud.setupHint">
-            Setup: add your Supabase URL and anon key in <code>js/cloud.js</code>.
+            <button class="btn btn-secondary btn-sm" id="cloudLocalModeBtn" style="display:none;" data-i18n="cloud.useLocal">Use on this device only</button>
           </div>
         </div>
 
