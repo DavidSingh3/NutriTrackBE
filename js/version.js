@@ -6,9 +6,18 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '2.3.0';
+  NT.APP_VERSION = '2.3.1';
 
   NT.CHANGELOG = [
+    {
+      version: '2.3.1',
+      date: '2026-12-31',
+      changes: [
+        'Fixed a confusing barcode scan for products that exist in Open Food Facts but whose record is still an empty draft (no name, brand or nutrition, e.g. 8710671205650): the app now clearly reports that the data is incomplete, shows the product photo plus an Open Food Facts link, and keeps the form ready for manual entry instead of silently filling blanks.',
+        'Barcode lookup now uses additional name/brand fallbacks and can derive per-100 g values from per-serving nutrition or kJ energy, so more products fill automatically.',
+        'Fixed a rare issue where opening the Add Food modal during a scan could reset the scanned values.'
+      ]
+    },
     {
       version: '2.3.0',
       date: '2026-12-31',

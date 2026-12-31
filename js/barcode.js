@@ -49,6 +49,77 @@
     return { grams: Math.round((grams || 100) * 10) / 10, label };
   }
 
+  function productDisplayName(pr) {
+    return pr.product_name
+      || pr.product_name_nl
+      || pr.product_name_en
+      || pr.generic_name
+      || pr.generic_name_nl
+      || pr.abbreviated_product_name
+      || '';
+  }
+
+  function productBrandName(pr) {
+    if (pr.brands && String(pr.brands).trim()) return String(pr.brands).trim();
+    if (Array.isArray(pr.brands_tags) && pr.brands_tags.length) {
+      return pr.brands_tags.map(b => String(b).replace(/^[a-z]{2}:/, '')).join(', ');
+    }
+    return '';
+  }
+
+  // Per-100 g nutrition with fallbacks for records that only carry
+  // per-serving values or energy in kJ.
+  function nutritionPer100(pr) {
+    const n = (pr && pr.nutriments) || {};
+    const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
+    let kcal = num(n['energy-kcal_100g']);
+    if (kcal === null) {
+      const kj = num(n.energy_100g);
+      if (kj !== null) kcal = kj / 4.184;
+    }
+    let p = num(n.proteins_100g);
+    let c = num(n.carbohydrates_100g);
+    let f = num(n.fat_100g);
+
+    const servingQty = num(pr && pr.serving_quantity);
+    if (servingQty && servingQty > 0) {
+      const scale = 100 / servingQty;
+      if (kcal === null) {
+        const ks = num(n['energy-kcal_serving']);
+        if (ks !== null) kcal = ks * scale;
+      }
+      if (p === null) { const v = num(n.proteins_serving); if (v !== null) p = v * scale; }
+      if (c === null) { const v = num(n.carbohydrates_serving); if (v !== null) c = v * scale; }
+      if (f === null) { const v = num(n.fat_serving); if (v !== null) f = v * scale; }
+    }
+    const out = { kcal: kcal || 0, p: p || 0, c: c || 0, f: f || 0 };
+    out.hasData = [out.kcal, out.p, out.c, out.f].some(v => v > 0);
+    return out;
+  }
+
+  function setProductPreview(pr, clean) {
+    const box = document.getElementById('offProductPreview');
+    const img = document.getElementById('custProductImg');
+    const link = document.getElementById('offProductLink');
+    const imgUrl = pr.image_front_url || pr.image_url || pr.image_small_url || '';
+    if (img) {
+      img.style.display = imgUrl ? 'block' : 'none';
+      img.onload = () => { img.style.display = 'block'; };
+      img.onerror = () => { img.style.display = 'none'; };
+      if (imgUrl) { img.alt = productDisplayName(pr) || clean; img.src = imgUrl; }
+      else { img.removeAttribute('src'); img.alt = ''; }
+    }
+    if (link) link.href = `https://world.openfoodfacts.org/product/${encodeURIComponent(clean)}`;
+    if (box) box.style.display = 'flex';
+  }
+
+  function resetProductPreview() {
+    const box = document.getElementById('offProductPreview');
+    const img = document.getElementById('custProductImg');
+    if (box) box.style.display = 'none';
+    if (img) { img.removeAttribute('src'); img.alt = ''; }
+  }
+
   async function lookupBarcode(rawCode) {
     const clean = String(rawCode || '').replace(/\D/g, '');
     const status = document.getElementById('barcodeStatus');
@@ -56,38 +127,66 @@
       if (status) status.textContent = NT.t('cust.enterCode');
       return;
     }
+
+    // Make sure the form modal exists and is open BEFORE filling it, because
+    // opening the "Add food" modal resets its fields.
+    const modal = document.getElementById('addFoodModal');
+    if (NT.openAddFoodModal && modal && !modal.classList.contains('open')) {
+      NT.openAddFoodModal();
+    }
     const barcodeInput = document.getElementById('custBarcode');
     if (barcodeInput) barcodeInput.value = clean;
     if (status) status.textContent = NT.t('cust.lookingUp', { code: clean });
+    resetProductPreview();
+
     try {
       const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!data || data.status !== 1 || !data.product) {
         if (status) status.textContent = NT.t('cust.notFound');
         return;
       }
       const pr = data.product;
-      const nut = pr.nutriments || {};
       const serving = parseServing(pr);
+      const nut = nutritionPer100(pr);
+      const name = productDisplayName(pr);
+      const brand = productBrandName(pr);
       const setVal = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.value = val;
       };
-      setVal('custName', pr.product_name || '');
-      setVal('custBrand', pr.brands || '');
+
+      // A successful barcode lookup owns the form: replace its contents with
+      // whatever the record contains (empty/0 for missing fields) so a scan
+      // never leaves the previous product's values behind.
+      setVal('custName', name);
+      setVal('custBrand', brand);
       setVal('custServing', serving.grams);
-      setVal('custServingLabel', serving.label);
-      setVal('custKcal', NT.round1(nut['energy-kcal_100g'] || (nut['energy_100g'] ? nut['energy_100g'] / 4.184 : 0)));
-      setVal('custP', NT.round1(nut.proteins_100g || 0));
-      setVal('custC', NT.round1(nut.carbohydrates_100g || 0));
-      setVal('custF', NT.round1(nut.fat_100g || 0));
-      if (status) status.textContent = NT.t('cust.found', { name: pr.product_name || clean });
+      setVal('custServingLabel', serving.label || '');
+      setVal('custKcal', nut.hasData ? NT.round1(nut.kcal) : '');
+      setVal('custP', nut.hasData ? NT.round1(nut.p) : '');
+      setVal('custC', nut.hasData ? NT.round1(nut.c) : '');
+      setVal('custF', nut.hasData ? NT.round1(nut.f) : '');
+      setProductPreview(pr, clean);
       if (NT.updateServingPreview) NT.updateServingPreview();
-      if (NT.openAddFoodModal && !document.getElementById('addFoodModal').classList.contains('open')) {
-        NT.openAddFoodModal();
+
+      const hasName = !!name;
+      if (!hasName && !nut.hasData) {
+        // Barcode known, but OFF only has a photo / empty draft.
+        if (status) status.textContent = NT.t('cust.incomplete', { code: clean });
+        NT.toast(NT.t('toast.barcodeIncomplete'));
+        const nameEl = document.getElementById('custName');
+        if (nameEl) { try { nameEl.focus(); } catch { /* ignore */ } }
+      } else if (!hasName || !nut.hasData) {
+        if (status) status.textContent = NT.t('cust.partial', { name: name || clean });
+        NT.toast(NT.t('toast.loadedCode', { name: name || clean }));
+      } else {
+        if (status) status.textContent = NT.t('cust.found', { name });
+        NT.toast(NT.t('toast.loadedCode', { name }));
       }
-      NT.toast(NT.t('toast.loadedCode', { name: pr.product_name || clean }));
-    } catch {
+    } catch (err) {
+      console.warn('[NutriTrackBE] Barcode lookup failed:', err);
       if (status) status.textContent = NT.t('cust.lookupFailed');
     }
   }

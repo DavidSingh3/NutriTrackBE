@@ -853,6 +853,10 @@
           <button class="btn btn-secondary btn-sm" id="scanBarcodeBtn" data-i18n="cust.scanBtn">📷 Scan with Camera</button>
         </div>
         <div class="text-sm text-subtle mt-8" id="barcodeStatus"></div>
+        <div class="off-preview" id="offProductPreview" style="display:none;">
+          <img class="off-preview-img" id="custProductImg" alt="" loading="lazy">
+          <a class="off-preview-link" id="offProductLink" href="#" target="_blank" rel="noopener" data-i18n="cust.viewOnOff">View / complete on Open Food Facts ↗</a>
+        </div>
       </div>
       <div class="form-grid mb-12">
         <div class="field"><label data-i18n="col.name">Name</label><input type="text" id="custName" class="input" data-i18n-placeholder="cust.namePh"></div>

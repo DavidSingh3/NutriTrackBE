@@ -89,6 +89,10 @@
     });
     document.getElementById('custServing').value = 100;
     document.getElementById('barcodeStatus').textContent = '';
+    const offPreview = document.getElementById('offProductPreview');
+    const offImg = document.getElementById('custProductImg');
+    if (offPreview) offPreview.style.display = 'none';
+    if (offImg) offImg.removeAttribute('src');
     updateServingPreview();
     NT.openModal('addFoodModal');
   }
