@@ -28,21 +28,20 @@
       <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">📊</span> <span data-i18n="nav.dashboard">Dashboard</span></button>
       <button class="nav-btn" data-view="analytics"><span class="nav-icon">📈</span> <span data-i18n="nav.analytics">Analytics</span></button>
       <button class="nav-btn" data-view="log"><span class="nav-icon">📝</span> <span data-i18n="nav.log">Daily Log</span></button>
-      <button class="nav-btn" data-view="foods"><span class="nav-icon">🍱</span> <span data-i18n="nav.foods">Foods &amp; Meals</span></button>
-      <button class="nav-btn" data-view="profiles"><span class="nav-icon">👤</span> <span data-i18n="nav.profiles">Profiles &amp; Data</span></button>
+      <button class="nav-btn" data-view="foods"><span class="nav-icon">🍱</span> <span data-i18n="nav.foods">Foods</span></button>
+      <button class="nav-btn" data-view="profiles"><span class="nav-icon">👤</span> <span data-i18n="nav.profiles">Profile</span></button>
     </nav>
-    <div class="sidebar-footer">
-      <button type="button" class="version-btn" id="versionBtn" aria-label="Show changelog">
-        <span class="version-label">v</span><span id="appVersionText">0.0.0</span>
-      </button>
-      <div class="text-xs text-subtle">NutriTrack BE</div>
-    </div>
   </aside>
 
   <!-- ======================== MAIN AREA ======================== -->
   <div class="main-area">
     <header class="topbar">
-      <div class="flex items-center gap-12">
+      <div class="topbar-left">
+        <button type="button" class="topbar-brand" id="versionBtn" aria-label="Show changelog" data-i18n-aria="version.changelogAria" data-i18n-title="version.changelogAria" title="What's new">
+          <span class="brand-badge brand-badge-sm" aria-hidden="true">N</span>
+          <span class="topbar-version"><span class="version-label">v</span><span id="appVersionText">0.0.0</span></span>
+        </button>
+        <span class="topbar-divider" aria-hidden="true"></span>
         <h1 class="page-title" id="pageTitle">Dashboard</h1>
       </div>
       <div class="topbar-right">
@@ -50,7 +49,6 @@
           <option value="en">EN</option>
           <option value="nl">NL</option>
         </select>
-        <select id="headerProfileSelect" class="profile-select" data-i18n-aria="prof.switchAria"></select>
         <button id="themeToggle" class="btn btn-secondary btn-icon" data-i18n-title="theme.toggle">🌙</button>
       </div>
     </header>

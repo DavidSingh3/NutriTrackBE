@@ -22,7 +22,10 @@
   }
 
   function renderHeaderProfiles() {
+    // The top-bar profile switcher was removed; switching is done from the
+    // Profile view. Keep this as a safe no-op for older markup/callers.
     const sel = document.getElementById('headerProfileSelect');
+    if (!sel) return;
     if (!NT.hasProfile()) {
       sel.innerHTML = `<option value="">${NT.escapeHtml(NT.t('prof.noProfile'))}</option>`;
       sel.disabled = true;
@@ -33,12 +36,15 @@
       `<option value="${p.id}" ${p.id === NT.state.activeProfileId ? 'selected' : ''}>${NT.escapeHtml(p.name)}</option>`
     ).join('');
   }
-  document.getElementById('headerProfileSelect').addEventListener('change', (e) => {
-    if (!e.target.value) return;
-    NT.state.activeProfileId = e.target.value;
-    NT.saveState();
-    NT.renderAll();
-  });
+  const headerProfileSelect = document.getElementById('headerProfileSelect');
+  if (headerProfileSelect) {
+    headerProfileSelect.addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      NT.state.activeProfileId = e.target.value;
+      NT.saveState();
+      NT.renderAll();
+    });
+  }
 
   function activityLabel(v) {
     const n = Number(v);

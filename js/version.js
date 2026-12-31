@@ -6,9 +6,18 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '2.2.0';
+  NT.APP_VERSION = '2.2.1';
 
   NT.CHANGELOG = [
+    {
+      version: '2.2.1',
+      date: '2026-12-31',
+      changes: [
+        'The version number and changelog are now reachable on phones: a favicon + version pill sits in the top-left of the top bar on every screen size; tap it to open the changelog.',
+        'Removed the profile switcher from the top bar to free up space — switching profiles stays available on the Profile tab.',
+        'Shortened tab names: Analytics, Foods and Profile (previously Analytics & Graphs, Foods & Meals, Profiles & Data).'
+      ]
+    },
     {
       version: '2.2.0',
       date: '2026-12-31',
