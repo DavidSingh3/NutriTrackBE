@@ -6,9 +6,18 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.4.4';
+  NT.APP_VERSION = '1.5.0';
 
   NT.CHANGELOG = [
+    {
+      version: '1.5.0',
+      date: '2026-12-31',
+      changes: [
+        'Added URL-based tab navigation so refreshing the page (or returning from sign-in) keeps you on the same tab.',
+        'Fixed English locale entries that had been overwritten with Dutch cloud status text.',
+        'Preserved the active tab through the Google sign-in redirect and cleaned up OAuth callback URLs.'
+      ]
+    },
     {
       version: '1.4.4',
       date: '2026-12-31',

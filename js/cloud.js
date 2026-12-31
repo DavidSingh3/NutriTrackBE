@@ -14,6 +14,7 @@
 
   const CLOUD_MODE_KEY = 'nutritrack_cloud_mode_v1'; // 'local' | 'cloud'
   const CLOUD_CACHE_KEY = 'nutritrack_cloud_cache_v1';
+  const RETURN_VIEW_KEY = 'nutritrack_return_view_v1';
 
   const cloud = {
     enabled: false,
@@ -55,6 +56,29 @@
 
   function isCloudActive() {
     return cloud.mode === 'cloud' && !!cloud.user;
+  }
+
+  const VALID_VIEWS = new Set(['dashboard', 'analytics', 'log', 'batches', 'custom', 'database', 'profiles']);
+
+  function currentView() {
+    const fromHash = location.hash.replace(/^#/, '').trim().toLowerCase();
+    if (VALID_VIEWS.has(fromHash)) return fromHash;
+    const active = document.querySelector('.nav-btn.active, #mobileNav button.active');
+    return (active && VALID_VIEWS.has(active.dataset.view)) ? active.dataset.view : 'dashboard';
+  }
+
+  function saveReturnView() {
+    try { sessionStorage.setItem(RETURN_VIEW_KEY, currentView()); } catch { /* ignore */ }
+  }
+
+  function consumeReturnView() {
+    try {
+      const v = sessionStorage.getItem(RETURN_VIEW_KEY);
+      sessionStorage.removeItem(RETURN_VIEW_KEY);
+      return v && VALID_VIEWS.has(v) ? v : null;
+    } catch {
+      return null;
+    }
   }
 
   function cacheCloudState(state) {
@@ -283,10 +307,15 @@
         setMode('cloud');
       }
 
-      // Clean callback params from URL after processing.
-      if (hasAuthCallbackParams) {
-        const clean = window.location.origin + window.location.pathname;
+      // Clean callback params from URL while preserving/restoring the active view.
+      const returnView = consumeReturnView();
+      if (hasAuthCallbackParams || returnView) {
+        const view = (location.hash && VALID_VIEWS.has(location.hash.replace(/^#/, '').toLowerCase()))
+          ? location.hash
+          : `#${returnView || currentView()}`;
+        const clean = window.location.origin + window.location.pathname + view;
         window.history.replaceState({}, document.title, clean);
+        if (returnView && NT.switchView) NT.switchView(returnView, { updateHash: false });
       }
 
       if (cloud.mode === 'cloud' && cloud.user) {
@@ -304,6 +333,7 @@
       NT.toast && NT.toast('Cloud sync is not configured.');
       return;
     }
+    saveReturnView();
     setMode('cloud');
     renderSyncStatus();
     const redirectTo = window.location.origin + window.location.pathname;

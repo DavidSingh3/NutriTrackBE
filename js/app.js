@@ -19,19 +19,45 @@
     });
   }
 
-  function switchView(viewName) {
-    if (!NT.hasProfile() && viewName !== 'profiles') {
-      viewName = 'profiles';
+  const VIEW_NAMES = new Set(['dashboard','analytics','log','batches','custom','database','profiles']);
+
+  function normalizeViewName(viewName) {
+    const v = String(viewName || '').replace(/^#/, '').trim().toLowerCase();
+    return VIEW_NAMES.has(v) ? v : 'dashboard';
+  }
+
+  function switchView(viewName, opts) {
+    const options = opts || {};
+    let next = normalizeViewName(viewName);
+    if (!NT.hasProfile() && next !== 'profiles') {
+      next = 'profiles';
     }
     document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-    const sec = document.getElementById(`view-${viewName}`);
+    const sec = document.getElementById(`view-${next}`);
     if (sec) sec.classList.add('active');
     document.querySelectorAll('.nav-btn, #mobileNav button').forEach(b => {
-      b.classList.toggle('active', b.dataset.view === viewName);
+      b.classList.toggle('active', b.dataset.view === next);
     });
-    document.getElementById('pageTitle').textContent = NT.t(`title.${viewName}`);
+    const titleKey = `title.${next}`;
+    document.getElementById('pageTitle').textContent = NT.t(titleKey);
+    if (options.updateHash !== false) {
+      const wantedHash = `#${next}`;
+      if (location.hash !== wantedHash) {
+        // pushState/replaceState avoid firing a duplicate hashchange event.
+        if (options.replaceHash) history.replaceState(null, '', wantedHash);
+        else history.pushState(null, '', wantedHash);
+      }
+    }
     renderAll();
   }
+
+  function syncViewFromUrl() {
+    const view = normalizeViewName(location.hash || 'dashboard');
+    switchView(view, { updateHash: false });
+  }
+
+  window.addEventListener('popstate', syncViewFromUrl);
+  window.addEventListener('hashchange', syncViewFromUrl);
 
   document.addEventListener('click', (e) => {
     const navBtn = e.target.closest('.nav-btn, #mobileNav button, [data-goto]');
@@ -94,7 +120,11 @@
 
   async function bootstrap() {
     NT.loadState();
-    switchView(NT.hasProfile() ? 'dashboard' : 'profiles');
+    const initialHash = location.hash;
+    const initialView = initialHash && VIEW_NAMES.has(initialHash.replace(/^#/, '').toLowerCase())
+      ? initialHash
+      : (NT.hasProfile() ? 'dashboard' : 'profiles');
+    switchView(initialView, { replaceHash: true });
     if (NT.cloudInit) {
       try {
         await NT.cloudInit();
