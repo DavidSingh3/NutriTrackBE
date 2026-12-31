@@ -6,9 +6,17 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '2.2.1';
+  NT.APP_VERSION = '2.3.0';
 
   NT.CHANGELOG = [
+    {
+      version: '2.3.0',
+      date: '2026-12-31',
+      changes: [
+        'The Daily Deficit / Surplus chart now includes a blue dash-dot period-average line, averaged over the logged days in the selected range, so you can see how the week balances out despite daily ups and downs.',
+        'The average ignores days with no food log, and the line label shows the average net intake in kcal.'
+      ]
+    },
     {
       version: '2.2.1',
       date: '2026-12-31',

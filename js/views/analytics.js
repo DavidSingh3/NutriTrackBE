@@ -432,6 +432,12 @@
       return { value: net, tip };
     });
 
+    // Period average of the bar values (net intake) across logged days only.
+    const loggedNetValues = balPoints.filter(p => p.value !== null).map(p => p.value);
+    const avgNet = loggedNetValues.length >= 2
+      ? Math.round(loggedNetValues.reduce((a, v) => a + v, 0) / loggedNetValues.length)
+      : null;
+
     chartConfigs.anBalance = {
       type: 'balance',
       title: t('an.defTitle'),
@@ -439,8 +445,10 @@
       points: balPoints,
       base: m.tdee,
       target: m.targetKcal,
+      avg: avgNet,
       baseLabel: t('an.defLineMaint', { n: formatKcal(m.tdee) }),
       targetLabel: t('an.defLineTarget', { n: formatKcal(m.targetKcal) }),
+      avgLabel: avgNet !== null ? t('an.defLineAvg', { n: formatKcal(avgNet) }) : '',
       unit: 'kcal'
     };
     NT.renderBalanceChart('anBalanceChart', chartConfigs.anBalance);

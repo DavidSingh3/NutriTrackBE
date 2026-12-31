@@ -227,6 +227,7 @@ tbody tr:hover { background: rgba(13,148,136,0.04); }
 .bal-legend-item { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .bal-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: 0 0 auto; }
 .bal-swatch-line { width: 18px; height: 0; border-radius: 0; background: transparent !important; }
+.bal-swatch-svg { width: 22px; height: 8px; flex: 0 0 auto; }
 .bal-swatch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-subtle); opacity: 0.45; }
 .chart-tooltip {
   position: fixed; z-index: 210;

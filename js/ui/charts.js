@@ -114,11 +114,14 @@
     const base = Number(cfg.base);
     const target = (cfg.target === null || cfg.target === undefined || isNaN(Number(cfg.target)))
       ? null : Number(cfg.target);
+    const avg = (cfg.avg === null || cfg.avg === undefined || isNaN(Number(cfg.avg)))
+      ? null : Number(cfg.avg);
     const unit = cfg.unit || 'kcal';
     const deficitColor = cfg.deficitColor || '#0d9488';
     const surplusColor = cfg.surplusColor || '#f97316';
     const baseColor = cfg.baseColor || '#64748b';
     const targetColor = cfg.targetColor || '#ef4444';
+    const avgColor = cfg.avgColor || '#2563eb';
 
     const values = points.map(p => (p && p.value !== null && p.value !== undefined && !isNaN(Number(p.value)))
       ? Number(p.value) : null);
@@ -131,7 +134,7 @@
     const W = big ? 980 : 920, H = big ? 450 : 300;
     const padL = 56, padR = 24, padT = 30, padB = 42;
 
-    const domain = [base, ...(target !== null ? [target] : []), ...values.filter(v => v !== null)];
+    const domain = [base, ...(target !== null ? [target] : []), ...(avg !== null ? [avg] : []), ...values.filter(v => v !== null)];
     let minV = Math.min(...domain);
     let maxV = Math.max(...domain);
     if (minV === maxV) { minV -= 100; maxV += 100; }
@@ -162,11 +165,13 @@
     });
 
     // Constant reference lines with pill labels that stay readable over bars.
-    const pillLabel = (x, y, text, color) => {
+    const pillLabel = (x, y, text, color, anchor = 'start') => {
       const safe = NT.escapeHtml(text);
-      const w = Math.max(44, text.length * 6.3 + 14);
-      return `<rect x="${x - 7}" y="${y - 11.5}" width="${w}" height="16.5" rx="4" fill="var(--bg-surface)" opacity="0.9"/>
-        <text x="${x}" y="${y + 0.5}" font-size="11" font-weight="800" fill="${color}">${safe}</text>`;
+      const tw = text.length * 6.3;
+      const w = Math.max(44, tw + 14);
+      const rectX = anchor === 'end' ? x - tw - 7 : x - 7;
+      return `<rect x="${rectX}" y="${y - 11.5}" width="${w}" height="16.5" rx="4" fill="var(--bg-surface)" opacity="0.92"/>
+        <text x="${x}" y="${y + 0.5}" text-anchor="${anchor === 'end' ? 'end' : 'start'}" font-size="11" font-weight="800" fill="${color}">${safe}</text>`;
     };
     const baseLabelY = Math.max(padT + 12, yBase - 8);
     const targetY = target !== null ? yOf(target) : null;
@@ -179,6 +184,10 @@
     const targetLine = target !== null ? `
       <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="${targetColor}" stroke-dasharray="6,4" stroke-width="1.6"/>
       ${pillLabel(padL + 6, targetLabelY, cfg.targetLabel || `Target ${Math.round(target)}`, targetColor)}` : '';
+    const avgY = avg !== null ? yOf(avg) : 0;
+    const avgLine = avg !== null ? `
+      <line x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" stroke="${avgColor}" stroke-width="2.1" stroke-dasharray="9,4,2,4" stroke-linecap="round"/>
+      ${pillLabel(W - padR - 5, Math.max(padT + 12, avgY - 8), cfg.avgLabel || `Avg ${Math.round(avg)}`, avgColor, 'end')}` : '';
 
     let bars = '';
     values.forEach((v, i) => {
@@ -207,6 +216,7 @@
       ${bars}
       ${baseLine}
       ${targetLine}
+      ${avgLine}
     </svg>`;
   }
 
