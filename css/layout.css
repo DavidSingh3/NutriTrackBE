@@ -78,7 +78,8 @@
 .mobile-nav button {
   border: none; background: transparent; color: var(--text-subtle);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  font-size: 12px; font-weight: 600; padding: 6px 6px; border-radius: 8px; cursor: pointer;
+  font-size: 12px; font-weight: 600; padding: 6px 4px; border-radius: 8px; cursor: pointer;
+  flex: 1; min-width: 0;
 }
 .mobile-nav button.active { color: var(--accent); background: var(--accent-soft); }
 .mobile-nav .m-icon { font-size: 18px; }

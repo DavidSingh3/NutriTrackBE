@@ -6,9 +6,16 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.5.0';
+  NT.APP_VERSION = '1.5.1';
 
   NT.CHANGELOG = [
+    {
+      version: '1.5.1',
+      date: '2026-12-31',
+      changes: [
+        'Added the Store & Custom tab to the mobile bottom navigation.'
+      ]
+    },
     {
       version: '1.5.0',
       date: '2026-12-31',
