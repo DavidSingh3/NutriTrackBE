@@ -29,3 +29,14 @@ On **every committed change**:
 - The version button (`#versionBtn`) opens the changelog modal; keep this working.
 - Prefer small, consistent, vanilla-JS solutions that match existing patterns (`window.NT` namespace, render functions per view).
 - Avoid breaking localStorage data; if you change stored shapes, add safe migration/guards.
+
+## Deployment / cloud sync (project-specific)
+- **Live app (GitHub Pages):** `https://davidsingh3.github.io/NutriTrackBE/`
+- **Supabase project (public/frontend config):**
+  - Project URL: `https://ftrsadkorumnemylgnjz.supabase.co`
+  - Publishable/anon key (safe in frontend with RLS): `sb_publishable_7IvKmD8NRr6K7u5PCL_p-Q_mCq5bsL7`
+  - Config location in code: `js/cloud.js` (`NT.SUPABASE_URL`, `NT.SUPABASE_ANON_KEY`)
+- **Supabase Auth URL Configuration (must match deploy URL):**
+  - Site URL: `https://davidsingh3.github.io/NutriTrackBE/`
+  - Redirect URLs should include: `https://davidsingh3.github.io/NutriTrackBE/` (and `http://localhost:8000/` for local testing)
+- **Do not** put Supabase `service_role` keys in this repo/frontend.

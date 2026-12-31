@@ -6,9 +6,16 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.4.1';
+  NT.APP_VERSION = '1.4.2';
 
   NT.CHANGELOG = [
+    {
+      version: '1.4.2',
+      date: '2026-12-31',
+      changes: [
+        'Documented GitHub Pages URL and public Supabase cloud-sync config in AGENTS.md for project setup continuity.'
+      ]
+    },
     {
       version: '1.4.1',
       date: '2026-12-31',
