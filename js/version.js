@@ -6,9 +6,17 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.3.0';
+  NT.APP_VERSION = '1.3.1';
 
   NT.CHANGELOG = [
+    {
+      version: '1.3.1',
+      date: '2026-12-31',
+      changes: [
+        'Fixed missing profile/localisation strings (active profile labels, BMR/TDEE labels, profile modal/helper text, NL batches nav label).',
+        'Clarified profile weight labels: shows "Current weight" (latest logged weight) and adds "Starting weight" in the active profile summary.'
+      ]
+    },
     {
       version: '1.3.0',
       date: '2026-12-31',

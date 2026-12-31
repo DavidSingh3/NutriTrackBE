@@ -61,11 +61,13 @@
     if (editBtn) editBtn.style.display = '';
     const currentW = getEffectiveCurrentWeight(p);
     const m = NT.calcMetrics(p);
+    const startW = Number(p.startWeight);
     const rows = [
       [t('prof.name'), p.name],
       [t('prof.dob'), p.dob || '—'],
       [t('prof.sex'), p.sex === 'female' ? t('prof.female') : t('prof.male')],
       [t('prof.height'), `${p.height} cm`],
+      [t('prof.startWeightLabel'), (!isNaN(startW) && startW > 0) ? `${round1(startW)} kg` : '—'],
       [t('prof.currShort'), currentW ? `${round1(currentW)} kg` : '—'],
       [t('prof.targetShort'), `${round1(Number(p.targetWeight))} kg`],
       [t('prof.activity'), activityLabel(p.activity)],
