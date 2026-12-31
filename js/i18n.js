@@ -189,7 +189,9 @@
       'col.pShort': 'P (g)', 'col.cShort': 'C (g)', 'col.fShort': 'F (g)',
 
       'cloud.title': 'Cloud Sync',
-      'cloud.subtitle': 'Sign in to sync your data across devices.',
+      'cloud.subtitle': 'Sign in to sync automatically across devices.',
+      'cloud.autoNote': 'Every change pushes automatically and other devices are checked every 15 seconds.',
+      'cloud.lastSyncedAt': 'Last synced: {time}',
 
       'cloud.notSignedIn': 'Not signed in',
       'cloud.statusUnavailable': 'Unavailable',
@@ -452,7 +454,9 @@
       'col.pShort': 'E (g)', 'col.cShort': 'K (g)', 'col.fShort': 'V (g)',
 
       'cloud.title': 'Cloudsync',
-      'cloud.subtitle': 'Log in om je data op meerdere apparaten te synchroniseren.',
+      'cloud.subtitle': 'Log in om automatisch tussen apparaten te synchroniseren.',
+      'cloud.autoNote': 'Elke wijziging wordt automatisch gepusht en andere apparaten worden elke 15 seconden gecontroleerd.',
+      'cloud.lastSyncedAt': 'Laatst gesynchroniseerd: {time}',
       'cloud.notSignedIn': 'Niet ingelogd',
       'cloud.statusUnavailable': 'Niet beschikbaar',
       'cloud.statusLocal': 'Alleen dit apparaat',

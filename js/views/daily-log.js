@@ -387,10 +387,18 @@
     const u = e.target.closest('[data-basket-unit]');
     if (!u) return;
     const i = Number(u.dataset.basketUnit);
-    if (!basket[i]) return;
-    basket[i].unit = u.value;
-    basket[i].qty = basket[i].entry.defaultUnit === u.value && basket[i].qty === 100
-      ? basket[i].entry.defaultQty : basket[i].qty;
+    const item = basket[i];
+    if (!item) return;
+    const oldUnit = item.unit;
+    const newUnit = u.value;
+    if (oldUnit !== newUnit) {
+      const sg = Number(item.entry.servingGrams) || 100;
+      let q = Number(item.qty) || 0;
+      if (oldUnit === 'g' && newUnit === 'serving') q = q / sg;
+      else if (oldUnit === 'serving' && newUnit === 'g') q = q * sg;
+      item.qty = Math.round(q * 100) / 100;
+      item.unit = newUnit;
+    }
     renderBasket();
   });
   document.getElementById('basketList').addEventListener('click', (e) => {

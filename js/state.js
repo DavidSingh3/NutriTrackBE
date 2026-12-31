@@ -32,12 +32,14 @@
   }
 
   function saveState() {
+    // Track create/edit/delete timestamps for conflict-aware cloud merges
+    if (typeof NT.cloudStampLocalChanges === 'function') NT.cloudStampLocalChanges();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(NT.state));
     } catch {
       NT.toast(NT.t('toast.saveError'));
     }
-    // Optional cloud sync (no-op unless signed-in cloud mode is active)
+    // Optional cloud sync (pushes automatically when signed in)
     if (typeof NT.cloudSchedulePush === 'function') NT.cloudSchedulePush('save');
   }
 

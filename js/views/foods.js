@@ -202,8 +202,25 @@
     if (!batchSelectedEntry) { sel.innerHTML = ''; return; }
     sel.innerHTML = NT.unitsForEntry(batchSelectedEntry)
       .map(u => `<option value="${u.value}">${NT.escapeHtml(u.label)}</option>`).join('');
+    sel.dataset.prevUnit = batchSelectedEntry.defaultUnit;
     document.getElementById('batchIngQty').value = batchSelectedEntry.defaultQty;
   }
+
+  document.getElementById('batchIngUnit').addEventListener('change', (e) => {
+    if (!batchSelectedEntry) return;
+    const sel = e.target;
+    const oldUnit = sel.dataset.prevUnit || batchSelectedEntry.defaultUnit;
+    const newUnit = sel.value;
+    const qtyEl = document.getElementById('batchIngQty');
+    let q = parseFloat(qtyEl.value) || 0;
+    if (oldUnit !== newUnit) {
+      const sg = Number(batchSelectedEntry.servingGrams) || 100;
+      if (oldUnit === 'g' && newUnit === 'serving') q = q / sg;
+      else if (oldUnit === 'serving' && newUnit === 'g') q = q * sg;
+      qtyEl.value = Math.round(q * 100) / 100;
+    }
+    sel.dataset.prevUnit = newUnit;
+  });
 
   document.getElementById('batchIngSearch').addEventListener('input', renderBatchIngResults);
   document.getElementById('batchIngResults').addEventListener('click', (e) => {

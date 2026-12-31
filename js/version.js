@@ -6,9 +6,20 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '2.0.0';
+  NT.APP_VERSION = '2.1.0';
 
   NT.CHANGELOG = [
+    {
+      version: '2.1.0',
+      date: '2026-12-31',
+      changes: [
+        'Cloud sync is now automatic: every log, edit or deletion pushes to the cloud immediately (briefly debounced), so no Sync button is needed.',
+        'Other devices are checked every 15 seconds while the app is open, and instantly when you return to the tab or reconnect.',
+        'Conflicts are now merged instead of overwritten: records from both devices are kept, and when the exact same item was changed on two devices, the latest version wins.',
+        'Deletions sync correctly across devices, and simultaneous pushes use optimistic locking so updates cannot silently overwrite each other.',
+        'Sync status now shows the last successful sync time on hover, and the manual Sync now button remains available as a fallback.'
+      ]
+    },
     {
       version: '2.0.0',
       date: '2026-12-31',
