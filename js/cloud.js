@@ -383,7 +383,7 @@
     const btnSync = document.getElementById('cloudSyncNowBtn');
     if (btnIn) btnIn.style.display = (!cloud.user && cloud.enabled) ? '' : 'none';
     if (btnOut) btnOut.style.display = cloud.user ? '' : 'none';
-    if (btnLocal) btnLocal.style.display = (cloud.mode === 'cloud' && cloud.user) ? '' : 'none';
+    if (btnLocal) btnLocal.style.display = (cloud.mode === 'cloud') ? '' : 'none';
     if (btnSync) btnSync.style.display = (cloud.user) ? '' : 'none';
 
     const meta = document.getElementById('cloudAccountMeta');

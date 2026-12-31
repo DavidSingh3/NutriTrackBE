@@ -6,9 +6,16 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '1.4.3';
+  NT.APP_VERSION = '1.4.4';
 
   NT.CHANGELOG = [
+    {
+      version: '1.4.4',
+      date: '2026-12-31',
+      changes: [
+        'Adjusted cloud sync controls so local-only mode toggle remains visible when cloud mode is active but not signed in.'
+      ]
+    },
     {
       version: '1.4.3',
       date: '2026-12-31',
