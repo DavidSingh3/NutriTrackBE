@@ -330,35 +330,83 @@
     </svg>`;
   }
 
+  const TIP_VIEWPORT_MARGIN = 8;
+  let tipW = 0;
+  let tipH = 0;
+
+  // Measure the tooltip at a neutral left position. A fixed, shrink-to-fit
+  // element's offsetWidth depends on the available width from its current
+  // left, so measuring in place can under-report the content width and break
+  // edge clamping. Called once per tooltip content change.
+  function measureChartTooltip() {
+    if (!chartTip) return;
+    chartTip.style.left = '0px';
+    tipW = chartTip.offsetWidth || 0;
+    tipH = chartTip.offsetHeight || 0;
+  }
+
+  // Keep the fixed-position tooltip fully inside the viewport. Prefer the
+  // lower-right of the cursor, flip to the left / below near edges, and
+  // clamp as a final guard for unusually tall/wide content.
+  function positionChartTooltip(clientX, clientY) {
+    if (!chartTip) return;
+    const w = tipW || chartTip.offsetWidth || 0;
+    const h = tipH || chartTip.offsetHeight || 0;
+    const vw = document.documentElement.clientWidth || window.innerWidth || 0;
+    const vh = document.documentElement.clientHeight || window.innerHeight || 0;
+    const m = TIP_VIEWPORT_MARGIN;
+
+    let left = clientX + 14;
+    if (w && left + w > vw - m) left = clientX - w - 14; // flip left
+    if (w) left = Math.max(m, Math.min(left, vw - w - m));
+    else left = Math.max(m, left);
+
+    let top = clientY - h - 12; // prefer above the cursor
+    if (top < m) top = clientY + 18; // flip below
+    if (h) top = Math.max(m, Math.min(top, vh - h - m));
+    else top = Math.max(m, top);
+
+    chartTip.style.left = `${Math.round(left)}px`;
+    chartTip.style.top = `${Math.round(top)}px`;
+  }
+
   document.addEventListener('mouseover', (e) => {
     const pt = e.target.closest('.chart-pt');
     if (!pt) return;
     const richHtml = pt.getAttribute('data-tip-html');
     if (richHtml) {
       chartTip.innerHTML = richHtml;
-      chartTip.classList.add('show');
-      return;
-    }
-    const label = pt.getAttribute('data-tip-label') || '';
-    const name = pt.getAttribute('data-tip-name') || '';
-    const color = pt.getAttribute('data-tip-color') || '';
-    const value = pt.getAttribute('data-tip-value') || '';
-    if (name) {
-      chartTip.innerHTML = `${NT.escapeHtml(label)} • <span style="color:${NT.escapeHtml(color)}">●</span> ${NT.escapeHtml(name)}: <strong>${NT.escapeHtml(value)}</strong>`;
     } else {
-      chartTip.innerHTML = `${NT.escapeHtml(label)}: <strong>${NT.escapeHtml(value)}</strong>`;
+      const label = pt.getAttribute('data-tip-label') || '';
+      const name = pt.getAttribute('data-tip-name') || '';
+      const color = pt.getAttribute('data-tip-color') || '';
+      const value = pt.getAttribute('data-tip-value') || '';
+      if (name) {
+        chartTip.innerHTML = `${NT.escapeHtml(label)} • <span style="color:${NT.escapeHtml(color)}">●</span> ${NT.escapeHtml(name)}: <strong>${NT.escapeHtml(value)}</strong>`;
+      } else {
+        chartTip.innerHTML = `${NT.escapeHtml(label)}: <strong>${NT.escapeHtml(value)}</strong>`;
+      }
     }
     chartTip.classList.add('show');
+    measureChartTooltip();
+    positionChartTooltip(e.clientX, e.clientY);
   });
 
   document.addEventListener('mousemove', (e) => {
     if (!chartTip.classList.contains('show')) return;
-    chartTip.style.left = (e.clientX + 12) + 'px';
-    chartTip.style.top = (e.clientY - 36) + 'px';
+    positionChartTooltip(e.clientX, e.clientY);
   });
 
   document.addEventListener('mouseout', (e) => {
     if (e.target.closest('.chart-pt')) chartTip.classList.remove('show');
+  });
+
+  // A scrolling/resize viewport makes the anchored tooltip stale; hide it
+  // rather than leaving it floating over the wrong data point.
+  window.addEventListener('scroll', () => chartTip.classList.remove('show'), true);
+  window.addEventListener('resize', () => {
+    tipW = 0; tipH = 0;
+    chartTip.classList.remove('show');
   });
 
   document.addEventListener('click', (e) => {

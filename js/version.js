@@ -6,9 +6,17 @@
   'use strict';
   const NT = (window.NT = window.NT || {});
 
-  NT.APP_VERSION = '2.3.1';
+  NT.APP_VERSION = '2.3.2';
 
   NT.CHANGELOG = [
+    {
+      version: '2.3.2',
+      date: '2027-01-02',
+      changes: [
+        'Fixed graph hover tooltips being clipped at the right (and top) edge of the screen: tooltips now flip to the other side of the data point and stay clamped inside the viewport at all times, including in the maximized chart view.',
+        'Tooltips now also hide correctly when scrolling or resizing the window, and very long tooltip content scrolls instead of overflowing the screen.'
+      ]
+    },
     {
       version: '2.3.1',
       date: '2026-12-31',

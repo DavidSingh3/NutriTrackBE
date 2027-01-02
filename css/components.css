@@ -237,6 +237,11 @@ tbody tr:hover { background: rgba(13,148,136,0.04); }
   pointer-events: none; opacity: 0;
   box-shadow: var(--shadow-md);
   transition: opacity 0.1s;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
 }
 .chart-tooltip.show { opacity: 1; }
 
